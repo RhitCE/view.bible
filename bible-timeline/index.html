@@ -59,7 +59,7 @@
    "@type": "WebPage",
    "@id": "https://view.bible/bible-timeline/#webpage",
    "url": "https://view.bible/bible-timeline/",
-   "dateModified": "2026-11-24",
+   "dateModified": "2026-11-30",
    "name": "Bible Timeline",
    "description": "Scroll through the Bible’s people and events on one timeline, with the verses for each, and download free maps and charts as printable PDFs.",
    "isPartOf": {
@@ -72,7 +72,27 @@
     "width": 1200,
     "height": 630
    },
-   "license": "https://creativecommons.org/licenses/by/4.0/"
+   "license": "https://creativecommons.org/licenses/by/4.0/",
+   "breadcrumb": {
+    "@id": "https://view.bible/bible-timeline/#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://view.bible/bible-timeline/#breadcrumb",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "View.Bible",
+     "item": "https://view.bible/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Bible Timeline"
+    }
+   ]
   }
  ]
 }
@@ -106,6 +126,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* while the page first lays itself out nothing slides: the masthead's movements are for opening and closing bands */
 html.still *, html.still *::before, html.still *::after { transition: none !important; }
 .nameplate { margin: 0; font: inherit; }
+/* the page's heading names the page (decision D072, 11/29/2026), for screen readers and search engines; the name in the corner keeps its look */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* the site's set of links (D072): People and Places say "A to Z" where the row has room */
+@media (max-width: 1180px) { .ctrl .az { display: none; } }
 .nojs { position: absolute; z-index: 6; top: 150px; left: 28px; right: 28px; max-width: 680px; font-size: 17px; line-height: 1.55; background: var(--bg); }
 .nojs li { margin: 6px 0; }
 .sc { font-family: var(--sans); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
@@ -400,7 +424,7 @@ body.nmarkoff .mark { visibility: hidden; }  /* a desktop screen too narrow for 
 </head>
 <body>
 <header class="top">
-  <h1 class="nameplate"><a class="mark" href="../" aria-label="View.Bible">V<span class="smc">iew</span><i>.</i>B<span class="smc">ible</span></a></h1>
+  <a class="mark" href="../" aria-label="View.Bible">V<span class="smc">iew</span><i>.</i>B<span class="smc">ible</span></a><h1 class="nameplate sr">Bible Timeline</h1>
   <nav class="ctrl lft">
     <span class="nbox" id="nbox"><input id="nq" type="text" autocomplete="off" spellcheck="false" placeholder="Find a person by name" aria-label="Find a person by name" role="combobox" aria-expanded="false" aria-controls="nlist" aria-autocomplete="list"></span><button class="nfind" id="nfind" aria-label="Find a person by name">Find a name</button><span class="div ndiv"></span><button id="fitBible">Whole Bible</button><button id="fitAll">To today</button>
   </nav>
@@ -408,14 +432,14 @@ body.nmarkoff .mark { visibility: hidden; }  /* a desktop screen too narrow for 
   <nav class="ctrl">
     <button id="theme">Light</button>
     <span class="div"></span>
-    <a href="../library/">Library</a><a href="../about/">About</a><span class="hitwrap"><a href="../sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><a class="maplink-slim" href="../bible-map/"><span class="arr" aria-hidden="true">→</span><span class="w">Bible Map</span></a>
+    <a href="../people/">People<span class="az"> A to Z</span></a><a href="../places/">Places<span class="az"> A to Z</span></a><a href="../library/">Library</a><a href="../about/">About</a><span class="hitwrap"><a href="../sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><a class="maplink-slim" href="../bible-map/"><span class="arr" aria-hidden="true">→</span><span class="w">Bible Map</span></a>
   </nav>
   <a class="maplink" href="../bible-map/"><span class="arr" aria-hidden="true">→</span><span class="w"><b>Bible Map:</b> Who Lived Where, from Adam to the Gospels</span></a>
 </header>
 
 <noscript><div class="nojs"><p>View.Bible is an interactive timeline of the Bible’s people and events, with free maps and charts to download. The timeline needs JavaScript; the maps and charts do not:</p>
 <!--docs--><ul><li><a href="../adam-to-moses-genealogy/">From Adam to Moses</a>: Adam to Moses Genealogy Timeline (Genesis 5 – Exodus 6)</li><li><a href="../joshua-allotment-map/">The Allotment of the Land</a>: Map of the Twelve Tribes of Israel (Joshua 13–21)</li><li><a href="../exodus-route-map/">The Route of the Exodus</a>: Map of the Route of the Exodus (Exodus 12 – Numbers 33)</li><li><a href="../cities-of-refuge-map/">Cities of Refuge and the Levites</a>: Cities of Refuge Map: the Six Cities and 48 Levitical Cities (Joshua 20–21)</li><li><a href="../kings-of-israel-and-judah-chart/">The Kings of Israel and Judah</a>: Kings of Israel and Judah Chart (1 Samuel 8 – 2 Kings 25)</li><li><a href="../bible-map/">Who Lived Where, and When</a>: Bible Map: Who Lived Where, from Adam to the Gospels (Genesis – the Gospels)</li></ul><!--/docs-->
-<p><a href="../library/">The Library</a> · <a href="../about/">About</a> · <a href="../sources/">Sources</a></p></div></noscript>
+<p><a href="../bible-map/">Bible Map</a> · <a href="../people/">People A to Z</a> · <a href="../places/">Places A to Z</a> · <a href="../library/">The Library</a> · <a href="../about/">About</a> · <a href="../sources/">Sources</a></p></div></noscript>
 
 <main class="stage" id="stage">
   <div class="axis" id="axis"></div>

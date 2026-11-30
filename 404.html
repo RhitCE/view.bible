@@ -62,6 +62,10 @@ table { border-collapse: collapse; }
 .hitwrap { position: relative; display: flex; }
 .hits { position: absolute; right: 10px; top: -4px; font-family: var(--sans); font-size: 9px; line-height: 11px; color: var(--ink-3);
   font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+/* seven links since D072 (11/29/2026): where the row has no room beside the name, the links wrap onto lines of their own below it */
+@media (max-width: 900px) { .top { height: auto; min-height: 60px; flex-wrap: wrap; padding: 14px 28px 8px; row-gap: 6px; }
+  .top nav { margin-left: -10px; width: calc(100% + 10px); flex-wrap: wrap; row-gap: 2px; } }
+@media (max-width: 480px) { .top { padding: 14px 16px 8px; } }
 @media print { .top nav, .foot { display: none; } }
 main { max-width: 680px; margin: 0 auto; padding: 56px 16px 0; }
 h1 { font-size: 40px; font-weight: 400; margin: 0 0 18px; }
@@ -74,7 +78,7 @@ ul.docs li span { display: block; font-family: var(--sans); font-size: 12.5px; c
 </head>
 <body class="notfound"><header class="top">
   <a class="mark" href="/" aria-label="View.Bible">V<span class="smc">iew</span><i>.</i>B<span class="smc">ible</span></a>
-  <nav aria-label="Site"><a href="/bible-timeline/">Timeline</a><a href="/library/">Library</a><a href="/about/">About</a><span class="hitwrap"><a href="/sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><span class="div"></span><button id="theme" type="button" title="Show the page light or dark">Dark</button></nav>
+  <nav aria-label="Site"><a href="/bible-map/">Bible Map</a><a href="/bible-timeline/">Bible Timeline</a><a href="/people/">People A to Z</a><a href="/places/">Places A to Z</a><a href="/library/">Library</a><a href="/about/">About</a><span class="hitwrap"><a href="/sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><span class="div"></span><button id="theme" type="button" title="Show the page light or dark">Dark</button></nav>
 </header>
 <main>
   <h1>Page not found</h1>

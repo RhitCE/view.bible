@@ -35,7 +35,7 @@
    "@type": "CollectionPage",
    "@id": "https://view.bible/library/#webpage",
    "url": "https://view.bible/library/",
-   "dateModified": "2026-11-17",
+   "dateModified": "2026-11-30",
    "name": "Bible Maps, Charts and Timelines",
    "isPartOf": {
     "@id": "https://view.bible/#website"
@@ -133,6 +133,10 @@ table { border-collapse: collapse; }
 .hitwrap { position: relative; display: flex; }
 .hits { position: absolute; right: 10px; top: -4px; font-family: var(--sans); font-size: 9px; line-height: 11px; color: var(--ink-3);
   font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+/* seven links since D072 (11/29/2026): where the row has no room beside the name, the links wrap onto lines of their own below it */
+@media (max-width: 900px) { .top { height: auto; min-height: 60px; flex-wrap: wrap; padding: 14px 28px 8px; row-gap: 6px; }
+  .top nav { margin-left: -10px; width: calc(100% + 10px); flex-wrap: wrap; row-gap: 2px; } }
+@media (max-width: 480px) { .top { padding: 14px 16px 8px; } }
 @media print { .top nav, .foot { display: none; } }
 main { max-width: 960px; margin: 0 auto; padding: 44px 16px 0; }
 h1 { font-size: 40px; line-height: 46px; font-weight: 400; margin: 0 0 10px; }
@@ -163,7 +167,7 @@ h1 { font-size: 40px; line-height: 46px; font-weight: 400; margin: 0 0 10px; }
 </head>
 <body class="lib libPlus"><header class="top">
   <a class="mark" href="../" aria-label="View.Bible">V<span class="smc">iew</span><i>.</i>B<span class="smc">ible</span></a>
-  <nav aria-label="Site"><a href="../bible-timeline/">Timeline</a><a href="../library/" aria-current="page">Library</a><a href="../about/">About</a><span class="hitwrap"><a href="../sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><span class="div"></span><button id="theme" type="button" title="Show the page light or dark">Dark</button></nav>
+  <nav aria-label="Site"><a href="../bible-map/">Bible Map</a><a href="../bible-timeline/">Bible Timeline</a><a href="../people/">People A to Z</a><a href="../places/">Places A to Z</a><a href="../library/" aria-current="page">Library</a><a href="../about/">About</a><span class="hitwrap"><a href="../sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><span class="div"></span><button id="theme" type="button" title="Show the page light or dark">Dark</button></nav>
 </header>
 <main>
   <h1>Bible Maps, Charts and Timelines</h1>
@@ -186,6 +190,7 @@ h1 { font-size: 40px; line-height: 46px; font-weight: 400; margin: 0 0 10px; }
   <div><div class="t"><a href="../kings-of-israel-and-judah-chart/">Kings of Israel and Judah Chart</a></div><div class="n">The Kings of Israel and Judah</div><div class="m">Chart · 1 Samuel 8 – 2 Kings 25</div></div>
   <div class="act"><a href="../files/1-samuel-8-2-kings-25-kings-of-israel-and-judah.pdf" download>PDF · 1.5 MB</a></div></div><div class="bk" id="2-samuel"><h2>2 Samuel</h2></div><div class="soon" data-k="the kings of israel and judah kings of israel and judah chart 1 samuel 8 – 2 kings 25 chart 1 samuel 2 samuel 1 kings 2 kings forty-four rulers of israel and judah on one scale of years, with each reign’s length, co-regencies and verdict. saul ishbosheth david solomon jeroboam i nadab baasha elah zimri tibni omri ahab ahaziah joram (jehoram) jehu jehoahaz jehoash (joash) jeroboam ii zechariah shallum menahem pekahiah pekah hoshea rehoboam abijam (abijah) asa jehoshaphat jehoram (joram) ahaziah athaliah joash (jehoash) amaziah uzziah (azariah) jotham ahaz hezekiah manasseh amon josiah jehoahaz jehoiakim jehoiachin (jeconiah) zedekiah">Also: <a href="../kings-of-israel-and-judah-chart/">Kings of Israel and Judah Chart</a>, listed under 1 Samuel</div><div class="bk" id="1-kings"><h2>1 Kings</h2></div><div class="soon" data-k="the kings of israel and judah kings of israel and judah chart 1 samuel 8 – 2 kings 25 chart 1 samuel 2 samuel 1 kings 2 kings forty-four rulers of israel and judah on one scale of years, with each reign’s length, co-regencies and verdict. saul ishbosheth david solomon jeroboam i nadab baasha elah zimri tibni omri ahab ahaziah joram (jehoram) jehu jehoahaz jehoash (joash) jeroboam ii zechariah shallum menahem pekahiah pekah hoshea rehoboam abijam (abijah) asa jehoshaphat jehoram (joram) ahaziah athaliah joash (jehoash) amaziah uzziah (azariah) jotham ahaz hezekiah manasseh amon josiah jehoahaz jehoiakim jehoiachin (jeconiah) zedekiah">Also: <a href="../kings-of-israel-and-judah-chart/">Kings of Israel and Judah Chart</a>, listed under 1 Samuel</div><div class="bk" id="2-kings"><h2>2 Kings</h2></div><div class="soon" data-k="the kings of israel and judah kings of israel and judah chart 1 samuel 8 – 2 kings 25 chart 1 samuel 2 samuel 1 kings 2 kings forty-four rulers of israel and judah on one scale of years, with each reign’s length, co-regencies and verdict. saul ishbosheth david solomon jeroboam i nadab baasha elah zimri tibni omri ahab ahaziah joram (jehoram) jehu jehoahaz jehoash (joash) jeroboam ii zechariah shallum menahem pekahiah pekah hoshea rehoboam abijam (abijah) asa jehoshaphat jehoram (joram) ahaziah athaliah joash (jehoash) amaziah uzziah (azariah) jotham ahaz hezekiah manasseh amon josiah jehoahaz jehoiakim jehoiachin (jeconiah) zedekiah">Also: <a href="../kings-of-israel-and-judah-chart/">Kings of Israel and Judah Chart</a>, listed under 1 Samuel</div><div class="bk" id="1-chronicles"><h2>1 Chronicles</h2></div><div class="soon" data-k="cities of refuge and the levites cities of refuge map: the six cities and 48 levitical cities joshua 20–21 map joshua 1 chronicles the forty-eight cities of the levites and the six cities of refuge, by family and tribe, on shaded relief. hebron libnah jattir eshtemoa holon debir ain juttah beth shemesh gibeon geba anathoth almon shechem gezer kibzaim beth horon eltekeh gibbethon aijalon gath rimmon tanach gath rimmon golan in bashan be eshterah kishion daberath jarmuth en gannim mishal abdon helkath rehob kedesh in galilee hammoth dor kartan jokneam kartah dimnah nahalal bezer jahaz kedemoth mephaath ramoth in gilead mahanaim heshbon jazer">Also: <a href="../cities-of-refuge-map/">Cities of Refuge Map: the Six Cities and 48 Levitical Cities</a>, listed under Joshua</div></div>
   <p class="close">Every map and chart also stands at its place in time on <a href="../bible-timeline/">the timeline</a>.</p>
+  <p class="close">Every person and every place in the Bible, each with its verses, in two lists from A to Z: <a href="../people/">People A to Z</a> and <a href="../places/">Places A to Z</a>.</p>
 </main>
 <script>document.documentElement.classList.add("js");
 const f = document.querySelector(".filter"), none = document.querySelector(".none");
