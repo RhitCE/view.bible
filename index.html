@@ -57,7 +57,7 @@
    "@type": "WebPage",
    "@id": "https://view.bible/#webpage",
    "url": "https://view.bible/",
-   "dateModified": "2026-11-30",
+   "dateModified": "2026-12-04",
    "name": "View.Bible: Bible Map, Bible Timeline, Free Maps and Charts",
    "description": "Follow the Bible on an animated map and an interactive timeline, find anyone in it by name, with the verses, and download free maps and charts to print.",
    "isPartOf": {
@@ -111,6 +111,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hitwrap { position: relative; display: flex; }
 .hits { position: absolute; right: 10px; top: -4px; font-family: var(--sans); font-size: 9px; line-height: 11px; color: var(--ink-3);
   font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+/* the two counts of the page How to Be Saved, stacked in the upper left (the owner, 12/04/2026): above, the times it was
+   opened on a screen; below, the clicks on its Save as PDF or Print. Small numbers, no label, as the visit counter */
+.htscount { position: absolute; top: 18px; left: 38px; display: flex; flex-direction: column; font-family: var(--sans);
+  font-size: 9px; line-height: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .page { display: flex; flex-direction: column; align-items: center; padding: 150px 28px 60px; }
 .nameplate { margin: 0; font: inherit; }
 /* the name in the LORD convention (the owner, 09/27/2026) */
@@ -193,6 +197,7 @@ a.go:hover { color: var(--gold); }
 </head>
 <body>
 <nav class="corner" aria-label="Site"><button id="theme" type="button">Light</button><span class="div"></span><a href="library/">Library</a><a href="about/">About</a><span class="hitwrap"><a href="sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span></nav>
+<div class="htscount" aria-hidden="true"><span id="htsOpened"></span><span id="htsSaved"></span></div>
 <main class="page">
   <h1 class="nameplate"><a class="mark" href="./" aria-label="View.Bible">V<span class="smc">iew</span><i>.</i>B<span class="smc">ible</span></a></h1>
   <div class="or">
@@ -414,5 +419,15 @@ document.body.dataset.ready = "1";
     fetch(A + "hit/" + N + "browsers").catch(() => {}); } } catch (e) {}
   fetch(A + (hit ? "hit/" : "get/") + N + "visits")
     .then(r => r.ok ? r.json() : null).then(j => { if (j && j.value > 0) el.textContent = j.value.toLocaleString("en-US"); }).catch(() => {});
+})();</script>
+<script>/* the two counts of the page How to Be Saved (the owner, 12/04/2026), kept by the same counting service as the
+   visits: "hts-opened", each time the page is opened on the Bible Map's screen (a click on its slip, or by itself at the
+   end of the Roman's Road), and "hts-saved", each click on its Save as PDF or Print (a click, not a finished file). The
+   Bible Map counts them, by the visit counter's rules; here they are only read. A count never made shows 0; if the
+   service does not answer, no number shows. */
+(function () { const A = "https://abacus.jasoncameron.dev/get/view.bible/";
+  [["htsOpened", "hts-opened"], ["htsSaved", "hts-saved"]].forEach(([id, k]) => { const el = document.getElementById(id); if (!el) return;
+    fetch(A + k).then(r => r.status === 404 ? {value: 0} : r.ok ? r.json() : null)
+      .then(j => { if (j && typeof j.value === "number") el.textContent = j.value.toLocaleString("en-US"); }).catch(() => {}); });
 })();</script>
 <script src="map-glimpse.js" defer></script>
