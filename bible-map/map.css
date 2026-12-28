@@ -211,14 +211,15 @@ body.sbx-phone #sbx .names i { display:none; }
 #sbx .six button:hover { color:var(--accent); }
 #sbx .find { width:min(calc(var(--u) * 300px), 100%); }
 #sbx input { font-size:calc(var(--u) * 17px); }
-/* the words the story is told with, Scripture's own or the Summary's: under the search, the one chosen marked as a name is */
+/* the three ways the story is told: under the search, the one chosen marked as a name is */
 #sbx .tell { display:flex; justify-content:center; align-items:center; margin-top:calc(var(--u) * 20px); }
 #sbx .tell i { width:calc(var(--u) * 3px); height:calc(var(--u) * 3px); margin:0 calc(var(--u) * 10px); border-radius:50%; background:var(--accent); }
 #sbx .tell button { font-family:"EB Garamond", var(--serif); font-weight:400; font-variant-caps:small-caps; letter-spacing:.07em; font-size:calc(var(--u) * 17px);
-  line-height:1.2; color:var(--soft); background:none; border:none; cursor:pointer; padding:calc(var(--u) * 3px) calc(var(--u) * 2px);
+  line-height:1.2; color:var(--soft); background:none; border:none; cursor:pointer; padding:calc(var(--u) * 3px) calc(var(--u) * 2px); white-space:nowrap;
   text-decoration:underline 1px transparent; text-underline-offset:calc(var(--u) * 5px); transition:color .15s, text-decoration-color .15s; }
 #sbx .tell button:hover { color:var(--accent); }
 #sbx .tell button.on { color:var(--accent); text-decoration-color:var(--accent); }
+@container (max-width:719px) { #sbx .tell i { flex:none; } #sbx .tell button { font-size:min(calc(var(--u) * 17px), 3.8cqw); } }   /* (on a narrow map all three still on one line, clear of its edges) */
 body.sbx-phone #sbx .names { display:flex; }
 body.sbx-phone #sbx .names i { display:block; }
 body.sbx-phone #sbx .six { grid-template-columns:repeat(3, calc(var(--u) * 118px)); row-gap:calc(var(--u) * 6px); }
@@ -242,14 +243,22 @@ body.sbx-phone #sbx { --u:1.6; }
 #rhead button { border:none; background:none; cursor:pointer; font:inherit; font-size:17px; line-height:1; color:var(--soft); padding:0 2px; }
 #rhead button:hover { color:var(--ink); }
 footer.time { border-top:1px solid var(--rule); padding:6px 18px 10px; display:grid; grid-template-columns:1fr; gap:2px; position:relative; background:var(--paper); z-index:9; }
-/* the controls under About this map, Settings beside 'all · this map'; on a phone, or with the panel folded, in the bar
-   over the time line (the owner, 10/06/2026) */
+/* Settings beside 'all · this map'; on a phone, or with the panel folded, in the bar over the time line (the owner, 10/06/2026) */
 #bar { display:flex; align-items:center; gap:6px; }
 #bar:empty { display:none; }
 #bar #setbtn { margin-left:auto; }
-#controls { display:flex; justify-content:flex-start; align-items:center; gap:8px; flex:none; padding:7px 12px 9px 0; border-top:1px solid var(--rule); }
-#controls .speedbox { margin:0 auto; }   /* the speed centred in the room after Next (the owner, 10/06/2026) */
-#bar #controls { border-top:none; padding:0; justify-content:flex-start; gap:6px; }
+/* Back, Play, Next and the speed in the middle under the map (#deck), else in the middle of the bar over the time line; in their
+   old place in the panel, under About this map, the three ways the story is told (#tell), the one chosen filled (the owner,
+   12/28/2026) */
+#controls { display:flex; justify-content:center; align-items:center; gap:8px; flex:none; }
+#controls .speedbox { margin-left:18px; }
+#deck { display:flex; justify-content:center; padding:0 0 10px; }
+#deck:empty { display:none; }
+#bar #controls { flex:1; gap:6px; }
+#tell { display:flex; gap:8px; flex:none; padding:7px 12px 9px 0; border-top:1px solid var(--rule); }
+#tell button { flex:1 1 0; font:inherit; font-size:13px; background:none; border:1px solid var(--accent); color:var(--accent);
+  padding:3px 4px; cursor:pointer; border-radius:2px; letter-spacing:.06em; min-height:32px; white-space:nowrap; }
+#tell button:hover, #tell button.on { background:var(--accent); color:#fff; }
 #controls button, #setbtn { font:inherit; font-size:13px; background:none; border:1px solid var(--accent); color:var(--accent);
   padding:3px 12px; cursor:pointer; border-radius:2px; letter-spacing:.06em; min-height:32px; }
 #controls button:hover, #controls button.on, #setbtn:hover, #setbtn.on { background:var(--accent); color:#fff; }
@@ -372,6 +381,7 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   #fold { display:block; position:absolute; top:6px; right:6px; width:44px; height:44px; font:inherit; font-size:20px; background:var(--paper); border:1px solid var(--rule); color:var(--accent); cursor:pointer; z-index:3; }
   main.folded #fold { right:0; }
   #col { position:relative; padding-top:54px; }
+  #tell { gap:6px; } #tell button { font-size:12px; letter-spacing:.02em; padding:3px 2px; }
 }
 /* phones and upright tablets (D24, L114): the map full screen, a dock of controls, the lists in a sheet over the map */
 @media (max-width:839px) {
@@ -388,6 +398,8 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   #year { font-size:15px; }
   #dock { top:40px; }
   #controls button, #setbtn { min-height:44px; min-width:44px; padding:0 8px; }
+  #controls .speedbox { margin-left:8px; }
+  #tell { padding-right:0; } #tell button { min-height:44px; }
   #play { min-width:48px; min-height:48px; }
   #ticks { display:none; }
   #slider { height:44px; }
@@ -401,7 +413,7 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   #year { font-size:14px; }
   #controls button, #setbtn { padding:0 7px; }
 }
-@media (pointer:coarse) { #slider { height:44px; } #slider::-webkit-slider-thumb { width:28px; height:28px; } #controls button, #setbtn { min-height:44px; } #col .evh #setbtn { min-height:32px; } }
+@media (pointer:coarse) { #slider { height:44px; } #slider::-webkit-slider-thumb { width:28px; height:28px; } #controls button, #setbtn, #tell button { min-height:44px; } #col .evh #setbtn { min-height:32px; } }
 .lbl{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;fill:#3a2c1c} .lbl.t1{font-weight:600} .note{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#3d3225} .mtn{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#4e4236} .reg{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#6e5438;fill-opacity:.9} .water{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#4a5b5c} .cm{fill:none;stroke:#645446;stroke-width:.13;stroke-opacity:.62;stroke-linejoin:round} .ci{fill:none;stroke:#645446;stroke-width:.23;stroke-opacity:.78;stroke-linejoin:round} .cl{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;fill:#645446} .st path{fill:none;stroke:#83918f;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.9} .st path.w{stroke-dasharray:2.4 1.3;stroke-linecap:butt} .st path.rb{fill:#83918f;fill-opacity:.9;stroke:none} .Ltown{fill:#1f150b;font-weight:700;font-style:normal;stroke:#e8ddb8;stroke-width:1.6px;stroke-opacity:0.9;stroke-linejoin:round;paint-order:stroke} .Lsite{fill:#2a1f14;font-style:italic;stroke:#e8ddb8;stroke-width:1.3px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} .Lnote{fill:#2a1f14;font-style:italic;stroke:#e8ddb8;stroke-width:1.1px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} .Lregion{fill:#5c3f22;fill-opacity:1;font-style:normal;stroke:#e8ddb8;stroke-width:2.2px;stroke-opacity:0.55;stroke-linejoin:round;paint-order:stroke} .Lmountain{fill:#34281c;font-style:italic;stroke:#e8ddb8;stroke-width:1.3px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} .Lheight{fill:#34281c;font-style:normal;stroke:#e8ddb8;stroke-width:1.1px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} circle[fill="#3a2c1c"]{stroke:#e8ddb8;stroke-width:1.6px;stroke-opacity:0.9;paint-order:stroke}
 /* the framed map (View.Bible's make_atlas_frame.py, 11/23/2026) */
 #yearband { position:absolute; left:8px; top:8px; z-index:5; pointer-events:none; }
@@ -443,7 +455,9 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
    tablet and a phone, the two bars at the foot */
 #tl { display:none; }
 @media (min-width:1200px) and (min-height:480px) {
-  main { margin-left:244px; }
+  main { margin-left:244px; grid-template-rows:minmax(0,1fr) auto; }
+  #mapbox, #deck { grid-column:1; } #col { grid-column:2; grid-row:1 / span 2; }
+  #settings .words { display:none; }   /* (the three ways stand in the panel, always in sight there) */
   footer.time { position:fixed; left:0; top:25px; bottom:0; width:244px; padding:0; border-top:0; background:#3a4430; overflow-y:auto; display:block; scrollbar-width:thin; scrollbar-color:#6b7758 #3a4430; }
   #track, #fine { position:absolute; left:0; top:0; width:100%; height:0; overflow:hidden; opacity:0; visibility:hidden; pointer-events:none; margin:0; }
   footer.time #bar:not(:empty) { flex-wrap:wrap; padding:10px 12px; background:var(--paper); }
