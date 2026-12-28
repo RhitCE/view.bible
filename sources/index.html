@@ -8,16 +8,16 @@
 <script>(function () { let t = null; try { t = localStorage.getItem("vb-theme"); } catch (e) {}
   if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   document.documentElement.dataset.theme = t; })();</script>
-<title>Sources and License Notices | View.Bible</title>
-<meta name="description" content="Every source behind View.Bible’s maps, charts and timeline (NKJV, Copernicus, FABDEM, OpenStreetMap, OpenBible.info, Young, Thiele, Ussher), each notice word for word.">
+<title>Sources | View.Bible</title>
+<meta name="description" content="The sources of View.Bible’s maps, charts and timeline.">
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://view.bible/sources/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="View.Bible">
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://view.bible/sources/">
-<meta property="og:title" content="Sources and License Notices">
-<meta property="og:description" content="Every source behind View.Bible’s maps, charts and timeline (NKJV, Copernicus, FABDEM, OpenStreetMap, OpenBible.info, Young, Thiele, Ussher), each notice word for word.">
+<meta property="og:title" content="Sources">
+<meta property="og:description" content="The sources of View.Bible’s maps, charts and timeline.">
 <meta property="og:image" content="https://view.bible/img/view-bible-card-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -36,7 +36,7 @@
    "@id": "https://view.bible/sources/#webpage",
    "url": "https://view.bible/sources/",
    "dateModified": "2026-12-28",
-   "name": "Sources and License Notices",
+   "name": "Sources",
    "isPartOf": {
     "@id": "https://view.bible/#website"
    },
@@ -98,13 +98,9 @@ table { border-collapse: collapse; }
 @media (max-width: 480px) { .top { padding: 14px 16px 8px; } }
 @media print { .top nav, .foot { display: none; } }
 main { max-width: 680px; margin: 0 auto; padding: 56px 16px 0; }
-h1 { font-weight: 400; font-size: 40px; margin: 0 0 12px; }
-.lede { font-size: 18px; line-height: 1.5; color: var(--ink-2); margin: 0 0 40px; }
-section { padding: 28px 0; border-top: 1px solid var(--rule); }
-h2 { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 12px; }
-p { font-size: 17px; line-height: 1.55; margin: 0 0 12px; }
-.use { color: var(--ink-2); }
-blockquote { margin: 16px 0 0; font-size: 17px; }
+h1 { font-weight: 400; font-size: 40px; margin: 0 0 28px; }
+.bib { list-style: none; margin: 0; padding: 0; }
+.bib li { font-size: 17px; line-height: 1.5; margin: 0 0 16px; padding-left: 32px; text-indent: -32px; }
 a { overflow-wrap: anywhere; }
 </style>
 </head>
@@ -114,82 +110,18 @@ a { overflow-wrap: anywhere; }
 </header>
 <main>
   <h1>Sources</h1>
-  <p class="lede">The maps, charts and timeline on this site draw on the sources below. Each notice is given in the words its license or its publisher requires. The last section says how you may use the site’s own work.</p>
-
-  <section id="nkjv">
-    <h2>New King James Version</h2>
-    <p class="use">Names, spellings, ages and short quotations throughout the site.</p>
-    <blockquote>Scripture taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved.</blockquote>
-  </section>
-
-  <section id="copernicus">
-    <h2>Copernicus digital elevation models</h2>
-    <p class="use">GLO-90: the shaded relief of <i>The Allotment of the Land</i> and of the Abraham maps now in progress, and, on <i>Who Lived Where, and When</i> (the Bible Map), the streams and the heights its peoples’ areas are drawn by. GLO-30: the shaded relief and contours of <i>The Route of the Exodus</i> and <i>Cities of Refuge and the Levites</i>, whose streams are traced on the GLO-90, and the shaded relief of the Bible Map’s two wider views, and of its Canaan and Nile Delta where FABDEM has no heights.</p>
-    <blockquote>© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</blockquote>
-    <p style="margin-top:12px">Copernicus DEM, <a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model</a></p>
-  </section>
-
-  <section id="fabdem">
-    <h2>FABDEM</h2>
-    <p class="use">The shaded relief of Canaan, the Nile Delta and the Table of Nations on <i>Who Lived Where, and When</i> (the Bible Map).</p>
-    <blockquote>FABDEM V1-2, the Copernicus GLO-30 elevation model with buildings and forests taken off (Hawker et al. 2022, Environmental Research Letters 17, 024016; University of Bristol, <a href="https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn">doi:10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn</a>), licensed under CC BY-NC-SA 4.0 (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">https://creativecommons.org/licenses/by-nc-sa/4.0/</a>). Produced using Copernicus WorldDEM™-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</blockquote>
-  </section>
-
-  <section id="openbible">
-    <h2>OpenBible.info Bible Geocoding data</h2>
-    <p class="use">The site positions on <i>The Allotment of the Land</i>, <i>The Route of the Exodus</i>, <i>Cities of Refuge and the Levites</i> and <i>Who Lived Where, and When</i>, and on the Abraham maps now in progress.</p>
-    <blockquote>Site positions adapted from the Bible Geocoding data at OpenBible.info (<a href="https://www.openbible.info/geo/">https://www.openbible.info/geo/</a>), licensed under CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>). Uncertain identifications follow its best estimate.</blockquote>
-  </section>
-
-  <section id="openstreetmap">
-    <h2>OpenStreetMap</h2>
-    <p class="use">Today’s rivers and streams, and today’s canals, dams and ponds taken off the heights, on <i>The Route of the Exodus</i> and <i>Cities of Refuge and the Levites</i>; the rivers of <i>Who Lived Where, and When</i>, guided by it.</p>
-    <blockquote>© OpenStreetMap contributors. The data is available under the Open Database License (<a href="https://www.openstreetmap.org/copyright">https://www.openstreetmap.org/copyright</a>).</blockquote>
-  </section>
-
-  <section id="ground">
-    <h2>Ground, waters and natural cover</h2>
-    <p><i>The Route of the Exodus</i>, <i>Cities of Refuge and the Levites</i> and <i>Who Lived Where, and When</i> are drawn on View.Bible’s base map. Its waters of c. 2000 BC, its natural cover and its ground rest on published studies and open data, each named on the sheet and on the map’s own page. Among them: the CHELSA V2.1 climatology (Karger et al., CC0); rain gauges of NOAA’s GHCN; the Geological Map of Israel (Geological Survey of Israel); Bender’s Geologic Map of Jordan (USGS Professional Paper 560-I), digitised by M. Kempf 2023 (CC BY 4.0); the USGS geo2bg map (Open-File Report 97-470B); and, for Egypt, the Ahramat Branch digitised from Ghoneim et al. 2024 (CC BY 4.0).</p>
-  </section>
-
-  <section id="thiele">
-    <h2>The years of the kings</h2>
-    <p>R. C. Young, three articles in the <i>Journal of the Evangelical Theological Society</i>: “When Did Solomon Die?” 46/4 (2003), “When Did Jerusalem Fall?” 47/1 (2004) and “Tables of Reign Lengths from the Hebrew Court Recorders” 48/2 (2005): the years of the reigns on <i>The Kings of Israel and Judah</i>, checked against E. R. Thiele, <i>The Mysterious Numbers of the Hebrew Kings</i> (3rd ed., 1983), and L. McFall, <i>Bibliotheca Sacra</i> (1991). A reckoning, not a statement of Scripture.</p>
-  </section>
-
-  <section id="ussher">
-    <h2>Public domain</h2>
-    <p>James Ussher, <i>Annals of the World</i> (1650–1654). The timeline’s years are reckoned from Creation in 4004 BC, as Ussher reckoned them, and he is cited as a check on the reckoning in <i>From Adam to Moses</i>. <i>The Route of the Exodus</i> gives his years beside those counted from 1 Kings 6:1.</p>
-  </section>
-
-  <section id="green">
-    <h2>Generations that may be missing</h2>
-    <p>William Henry Green, “Primeval Chronology,” <i>Bibliotheca Sacra</i> 47 (1890). Where a parallel list in Scripture shows that generations were passed over (Shebuel, 1 Chronicles 26:24 with 23:15–16; Ezra’s line, Ezra 7:1–5 with 1 Chronicles 6:3–14; Matthew 1:8 and 11), Green reads “son” as “descendant.” The family trees on the timeline draw such a link as a dashed line. Public domain.</p>
-  </section>
-
-  <section id="kent">
-    <h2>The figures on the family trees</h2>
-    <p>Sherman Kent, “Words of Estimative Probability,” <i>Studies in Intelligence</i> 8, no. 4 (1964). The small grey figure after a name on the timeline’s family trees follows his table of odds: 75% where the Bible Inventory grades the link that draws the person in as probable, 30% where it grades it doubtful. A certain link shows no figure. A possible one, to which Kent gives no odds, is marked by a small open circle before the name.</p>
-  </section>
-
-  <section id="inventory">
-    <h2>The Bible Inventory</h2>
-    <p>The people, events and years on the timeline, and every fact on its cards, come from the Bible Inventory: View.Bible’s own record of the people, places and events of Scripture, each fact with the verses it rests on, read in the New King James Version. It covers every book, Genesis to Revelation. The peoples, events and place names of <i>Who Lived Where, and When</i> come from it too. It is part of the site’s own work, below.</p>
-  </section>
-
-  <section id="type">
-    <h2>Type</h2>
-    <p>Newsreader: Copyright 2020 The Newsreader Project Authors (<a href="https://github.com/productiontype/Newsreader">https://github.com/productiontype/Newsreader</a>). EB Garamond: Copyright 2017 The EB Garamond Project Authors (<a href="https://github.com/octaviopardo/EBGaramond12">https://github.com/octaviopardo/EBGaramond12</a>). Both are licensed under the SIL Open Font License, Version 1.1 (<a href="https://openfontlicense.org/">https://openfontlicense.org/</a>).</p>
-  </section>
-
-  <section id="license">
-    <h2>This site’s own work</h2>
-    <p>The timeline, the printed maps and charts, their pictures and the Bible Inventory, made for View.Bible, are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0, <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>). You may copy, share and adapt them for any purpose, provided you credit View.Bible, link to the license and say if you changed them.</p>
-    <p class="use">Suggested credit: “From View.Bible (https://view.bible/), CC BY 4.0.”</p>
-    <p>The Bible Map (<i>Who Lived Where, and When</i>) and its pictures are licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">https://creativecommons.org/licenses/by-nc-sa/4.0/</a>), because much of its ground is drawn from FABDEM. You may copy, share and adapt it with credit, but not for commercial use, and what you make from it takes the same license.</p>
-    <p class="use">Suggested credit: “From View.Bible (https://view.bible/bible-map/), CC BY-NC-SA 4.0.”</p>
-    <p>The license covers only View.Bible’s own work. The Scripture quotations and the material named above stay under their own terms. Where a document is under a different license, its page says so.</p>
-  </section>
+  <ul class="bib">
+    <li><i>The Holy Bible, New King James Version</i>. Nashville: Thomas Nelson, 1982. Scripture taken from the New King James Version®. Copyright © 1982 by Thomas Nelson. Used by permission. All rights reserved.</li>
+    <li>European Space Agency. <i><a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">Copernicus Digital Elevation Model</a></i>, GLO-30 and GLO-90. 2021. Produced using Copernicus WorldDEM™-30 and Copernicus WorldDEM™-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</li>
+    <li>Geological Survey of Israel. <i>Geological Map of Israel</i>, 1:200,000 and 1:50,000.</li>
+    <li>Ghoneim, Eman, et al. “The Egyptian Pyramid Chain Was Built along the Now Abandoned Ahramat Nile Branch.” <i>Communications Earth &amp; Environment</i> 5 (2024): 233. <a href="https://doi.org/10.1038/s43247-024-01379-7">doi.org/10.1038/s43247-024-01379-7</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted.</li>
+    <li>Hawker, Laurence, et al. “A 30 m Global Map of Elevation with Forests and Buildings Removed.” <i>Environmental Research Letters</i> 17 (2022): 024016. FABDEM V1-2, University of Bristol, <a href="https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn">doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn</a>. <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, adapted.</li>
+    <li>Kempf, Michael. <i>Digital Geological Map of Jordan</i>. 2023. <a href="https://doi.org/10.5281/zenodo.10061800">doi.org/10.5281/zenodo.10061800</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted.</li>
+    <li>OpenBible.info. <i>Bible Geocoding</i>. <a href="https://www.openbible.info/geo/">openbible.info/geo</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted.</li>
+    <li>OpenStreetMap. © OpenStreetMap contributors. <a href="https://www.openstreetmap.org/copyright">openstreetmap.org/copyright</a>. Open Database License.</li>
+    <li>Ussher, James. <i>Annals of the World</i>. 1650–1654.</li>
+    <li>Young, Rodger C. “Tables of Reign Lengths from the Hebrew Court Recorders.” <i>Journal of the Evangelical Theological Society</i> 48, no. 2 (2005): 225–248.</li>
+  </ul>
 </main>
 <footer class="foot">
   <span>View.Bible · free Bible maps, timelines and charts</span>
