@@ -231,7 +231,7 @@ export function* travel(P, j, back) {                        // the line from th
     const rest = h.evs.slice(); while (rest.length) { const e = rest.shift(); if (P.told.has(e.id)) continue; const folk = S.personOf(e) && !short() ? [e, ...rest.filter(x => S.personOf(x))] : null; for (const x of folk || []) { const n = rest.indexOf(x); if (n >= 0) rest.splice(n, 1); } yield* event(P, {e, yr: P.yr, y: P.y}, {px: e.px && on(P, e.px) ? e.px : h.q, item: h.it && !k.stations ? h.it : h.it || null, run: folk, only: true}); }
     yield* gate(P); for (const c of P.calls) if (c.until > P.T + 40000) c.until = P.T + 1200; bt = open(P); at = 0; }
   yield* put(P, bt); P.next = null;                          // they are there: the circle, its name, the lands that waited for them
-  if (!P.trailKept) { const to = ur ? null : landAt(P, k, out);
+  if (!P.trailKept) { const to = landAt(P, k, out);   // (at Haran too: near, once the way from Ur has been seen whole)
     const c = yield* turn(P, {y: P.y, set: {stop: j, moving: false}, nameAt: 0}); if (ur) blink(c, 0, S.cen(k.pts), P.cam); c.until(short() ? 300 : 560); stand(P, c, k, 0); if (back) { const t = P.trail && P.marks.get("trail" + P.trail.id); if (t) { c.hide(t.a, 300, 400); P.marks.delete("trail" + P.trail.id); } P.trail = null; P.passed = P.passed.filter(w => !a.places.some(p => p.pid === w.pid)); } yield* put(P, c);
     if (to) { yield* gate(P); const d = yield* turn(P, {view: k.view, cam: to, ms: fit(S.stopRect(k)).w < P.cam.w * .98 ? FLY() : NEAR()}); d.until(d.len + (short() ? 100 : 350)); yield* put(P, d); } else P.view = k.view; }
 }
@@ -288,7 +288,7 @@ function foresee() {                                         // at rest, while t
   const t = MAIN[here.m + 1]; if (!t || here.wide || route.on || state.going || state.playing) return; const P = rest(here.y, here.m), go = c => { if (c && !same(P.cam, c)) { along(flight(P.cam, c)); P.cam = c; } }, see = v => go(fit(S.viewRect(v))); P.cam = {x: cam.x, y: cam.y, w: cam.w};
   if (t.t === "way") { const L = S.WY[t.j]; if (L.view !== P.view || !L.p.concat(L.q).every(s => held(P, s))) see(L.view); return; }
   if (t.t === "jmove") { const q = S.JS[t.j], v = S.jesusRest(t.j); if (q.view !== P.view || !held(P, q)) see(q.view); if (v !== q.view) see(v); return; }
-  const k = S.K[t.j], a = P.stop === t.j - 1 && !P.gone && S.K[P.stop], pts = a ? [...T.routeOf(a, k), ...a.pts, ...k.pts] : [], out = !!a && a.id !== "K00" && !pts.every(p => on(P, p, 30)); if (out) go(wayWide(P, pts)); go(a ? landAt(P, k, out) : fit(S.stopRect(k)));
+  const k = S.K[t.j], a = P.stop === t.j - 1 && !P.gone && S.K[P.stop], pts = a ? [...T.routeOf(a, k), ...a.pts, ...k.pts] : [], out = !!a && a.id !== "K00" && !pts.every(p => on(P, p, 30)); if (out) go(wayWide(P, pts)); else if (a && a.id === "K00") go(fit(S.VIEW("haran").rect)); go(a ? landAt(P, k, out) : fit(S.stopRect(k)));
 }
 const stopPlay = () => { if (state.playing) { state.playing = false; ui.playing(false); } };
 function* onward(P) { const f = P.fight; P.fight = null; if (f && BATTLES) yield* BATTLES.again(P, f, kit); yield* route.on ? tour(P) : story(P); }
