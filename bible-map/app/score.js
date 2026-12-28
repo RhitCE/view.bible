@@ -264,7 +264,7 @@ function* gap(P) {                                           // the years the ma
 }
 
 // ---- where the story stands at a year, at rest
-let mode = null, under = null, want = null, dragT = 0, soon = null;
+let mode = null, under = null, since = null, want = null, dragT = 0, soon = null;   // since: the step the story has just gone on from
 const mainAt = y => { const whole = Number.isInteger(y); let n = -1; for (const a of MAIN) { if (a.yr > y + 1e-9) break; if ((a.t === "way" && whole ? S.WY[a.j].due : a.y) <= y + 1e-9) n = a.m; } return n; };
 export function rest(y, m = mainAt(y)) {                     // m: the last of the main acts done
   const P = blank(), yr = Math.floor(y + 1e-9), last = t => { for (let n = m; n >= 0; n--) if (MAIN[n].t === t) return MAIN[n].j; return -1; }, fr = S.fresh(y), acts = S.inActs(y), w = last("way"), L = S.WY[w];
@@ -280,10 +280,10 @@ function take(P, o = {}) {                                   // what is on the s
 function begin(kind, y, o = {}, after = null) {
   if (started && kind !== "start") started();   clearTimeout(dragT); dragT = 0; if (soon) soon.kill(); soon = null; const P = rest(y, o.m), b = take(P, o); if (o.i != null) P.i = o.i; for (const id of o.told || []) P.told.add(id);
   const {v, r} = viewHere(y, P); const F = o.fight, stay = !!F && o.stay !== false && !!F.home && !here.wide && !cam.moving && same(F.cam, P.cam); let c = stay ? null : o.cam === undefined || here.wide || here.fight ? fit(r) : o.cam; P.fight = F ? {...F, stay} : null; here.fight = P.fight; if (stay) P.close = F.close;   /* in a battle the map stays where it is */ P.home = c || here.wide || stay ? null : here.home; if (o.direct && c) { setCam(c); P.cam = {x: c.x, y: c.y, w: c.w}; } if (c && same(P.cam, c)) c = null;
-  mode = kind; state.going = true; clock.on = true; const wide = here.wide, ms = wide ? [4000, 5000, 2] : o.ms || [700, 1500, 1]; Object.assign(here, {y, i: P.i, m: P.m, leg: c ? -9 : P.m, wide: false, busy: false, home: P.home});
+  mode = kind; since = null; state.going = true; clock.on = true; const wide = here.wide, ms = wide ? [4000, 5000, 2] : o.ms || [700, 1500, 1]; Object.assign(here, {y, i: P.i, m: P.m, leg: c ? -9 : P.m, wide: false, busy: false, home: P.home});
   C.run((function* () { const m1 = P.m, b1 = yield* turn(P, {b, y, view: v, cam: c, ms, again: true, in: wide}); b1.call(legDone(m1), b1.land || 0); yield* put(P, b1); if (after) yield* after(P); })(), rested);
 }
-function rested() { const k = mode; mode = null; state.going = false; if (!state.playing) return settled().then(foresee); if (k !== "story") return resume(); const R = route.on; if (R) here.r = 0; stopPlay(); if (R && R.rr && romeEnd) romeEnd(); }
+function rested() { const k = mode; mode = null; state.going = false; if (!state.playing) return settled().then(foresee); if (k !== "story") { resume(); if (k === "step" && under) since = {m: under.t.m, t: clock.t}; return; } const R = route.on; if (R) here.r = 0; stopPlay(); if (R && R.rr && romeEnd) romeEnd(); }
 function foresee() {                                         // at rest, while the words are read: the ground of the next step's way called for, so it is there when Next is pressed
   const t = MAIN[here.m + 1]; if (!t || here.wide || route.on || state.going || state.playing) return; const P = rest(here.y, here.m), go = c => { if (c && !same(P.cam, c)) { along(flight(P.cam, c)); P.cam = c; } }, see = v => go(fit(S.viewRect(v))); P.cam = {x: cam.x, y: cam.y, w: cam.w};
   if (t.t === "way") { const L = S.WY[t.j]; if (L.view !== P.view || !L.p.concat(L.q).every(s => held(P, s))) see(L.view); return; }
@@ -304,21 +304,22 @@ export function jump(y, ms) { routeOff(); ui.clearRows(); begin("jump", y, {ms})
 export function hands() { routeOff(); stopPlay(); ui.clearRows(); if (soon) soon.kill(); soon = null; C.stop(); clock.on = true; state.going = false; mode = null; }   // the reader's hand on the time line
 export function drag(y) { want = y; if (!dragT) dragT = setTimeout(() => { dragT = 0; here.wide = false; begin("drag", want, {ms: [350, 900, .6]}); }, 80); }
 export function settle(y) {                                  // let go: at a stop, the last journey into it runs; elsewhere the map rests
-  clearTimeout(dragT); dragT = 0; routeOff(); ui.clearRows(); const i = S.fresh(y) || y >= S.END ? -1 : S.idxAt(y), t = i > 0 && Math.abs(S.K[i].a - y) < 1e-6 && MAIN.find(a => a.t === "stop" && a.j === i); if (!t || here.wide) return begin("jump", y);
+  clearTimeout(dragT); dragT = 0; routeOff(); ui.clearRows(); const i = S.fresh(y) || y >= S.END ? -1 : S.idxAt(y), t = i > 0 && Math.abs(S.K[i].a - y) < 1e-6 && MAIN.find(a => a.t === "stop" && a.j === i); if (!t || here.wide) return begin("jump", y); under = null;
   begin("step", y, {m: MAIN.find(a => a.t === "stop" && a.j === i - 1).m}, function* (P) { const lo = P.i; yield* act(P, t); P.i = lo; yield* story(P, t.i, a => !!a.e && S.evAt(a.e) <= y + 1e-9); P.i = t.i + 1; yield* put(P, new Beat(1)); });
 }
-// one main act forward or back: its own year's events with it, then it waits
+// one main act forward or back: its own year's events with it, then the story goes on where Play is on, else it waits
 function standsAt(d) {                                       // where a press counts from: what a step under way goes to; while the story is told, what its year has come to
-  if (state.going && mode === "step" && under) return under.t.m; let m = here.i >= ACTS.length ? MAIN.length - 1 : here.m;
+  if (state.going && mode === "step" && under) return under.t.m; if (d < 0 && state.going && mode === "story" && since && clock.t - since.t < real(4000)) return since.m;   // (Back again soon after a step: one further)
+  let m = here.i >= ACTS.length ? MAIN.length - 1 : here.m;
   if (state.going && mode === "story") for (let a; (a = MAIN[m + 1]) && (a.t === "stop" || d < 0) && (a.t === "way" && Number.isInteger(here.y) ? S.WY[a.j].due : a.y) <= here.y + 1e-9;) m++;
   return m;
 }
 const undrawn = () => { const a = !state.going ? null : mode === "step" ? under && under.t : mode === "story" && here.busy ? MAIN[here.m] : null; return a && a.t !== "stop" && here.leg === a.m - 1 ? a : null; };   // a leg still to come or being drawn: Next runs that one, not the one after
 function stepTo(t, d, due = false) {
-  routeOff(); stopPlay(); const from = here.wide ? -2 : here.leg, cur = MAIN[from], yr0 = Math.floor(here.y + 1e-9), next = d > 0 && from === t.m - 1 && (due || yr0 <= t.yr), back = d < 0 && t.t === "stop" && cur && cur.t === "stop" && from === t.m + 1 && here.y < S.END, p = MAIN[t.m - 1], n = MAIN[t.m + 1];
+  routeOff(); const from = here.wide ? -2 : here.leg, cur = MAIN[from], yr0 = Math.floor(here.y + 1e-9), next = d > 0 && from === t.m - 1 && (due || yr0 <= t.yr), back = d < 0 && t.t === "stop" && cur && cur.t === "stop" && from === t.m + 1 && here.y < S.END, p = MAIN[t.m - 1], n = MAIN[t.m + 1];
   const late = next && due && t.t === "way", keep = late || (next && t.t === "stop" && cur && cur.t === "stop" && cur.yr === t.yr), astray = cam.moving && t.t !== "stop"; if (!keep) ui.clearRows();   // the events of one year stay listed from stop to stop
   const low = late ? t.i : p ? p.i + 1 : 0, hi = n ? n.i : ACTS.length, after = t.t === "jmove" && t.j ? Math.max(S.JS[t.j - 1].a, next && !due ? here.y : 0) : -1, mine = a => { if (!a.e) return false; const y = S.evAt(a.e); return t.t === "jmove" ? y > after + 1e-9 && y <= t.y + 1e-9 : a.yr === t.yr && (t.t === "way" || (S.homeOf(a.e) === t.j && y <= t.y + 1e-9)); }, told = keep ? ui.told() : [];
-  under = null; const end = function* (P) { P.i = t.i + 1; if (P.home) yield* homeward(P); yield* gate(P); yield* put(P, new Beat(1)); }, all = function* (P) { if (t.t === "stop") { P.i = low - 1; const b = open(P); own(P, b, t.j, 0); yield* put(P, b); } P.i = low; yield* story(P, hi, mine); yield* end(P); };   // (a stop's own events first)
+  under = null; const end = function* (P) { P.i = t.i + 1; if (P.home) yield* homeward(P); yield* gate(P); const b = new Beat(1), on = state.playing; if (on) b.call(() => { mode = "story"; since = {m: t.m, t: clock.t}; under = null; }); yield* put(P, b); if (on) yield* story(P); }, all = function* (P) { if (t.t === "stop") { P.i = low - 1; const b = open(P); own(P, b, t.j, 0); yield* put(P, b); } P.i = low; yield* story(P, hi, mine); yield* end(P); };   // (a stop's own events first)
   const go = {t, low, hi, mine, end}; if (next) { begin("step", here.y, {m: from, told, cam: null}, function* (P) { P.astray = astray; P.i = low; yield* story(P, t.i, mine); P.i = t.i; yield* act(P, t); P.i = t.i + 1; yield* story(P, hi, mine); yield* end(P); }); under = go; return; }
   if (back) { begin("step", here.y, {m: from, cam: null}, function* (P) { P.told = new Set(S.EV.filter(e => Math.floor(S.evAt(e) + 1e-9) < t.yr).map(e => e.id)); P.m = t.m; P.i = low; P.busy = true; yield* travel(P, t.j, true); P.busy = false; yield* all(P); }); under = {...go, y: t.y}; return; }
   begin("step", t.y, {m: t.m, ms: [700, 2500, 1]}, all); under = go;
@@ -334,7 +335,7 @@ export function move(d) {                                    // the moves of Jes
 }
 // the same place seen again: after a setting, a new size of the window, or the key's fading
 export function again(o = {}) {
-  if (here.wide) return; const on = state.playing, w = !on && state.going && mode === "step" && under;
+  if (here.wide) return; const on = state.playing, w = state.going && mode === "step" && under;
   if (w) return begin("step", w.y ?? here.y, {m: here.m, told: [...(here.told || [])], cam: cam.moving || here.busy ? undefined : null, remake: true, fight: here.fight, ...o}, function* (P) { const f = P.fight; P.fight = null; if (f && BATTLES) yield* BATTLES.again(P, f, kit); if (P.m < w.t.m) { P.i = w.low; yield* story(P, w.t.i, w.mine); P.i = w.t.i; yield* act(P, w.t); } P.i = w.low; yield* story(P, w.hi, w.mine); yield* w.end(P); });   // a step under way goes on
   begin(on ? "story" : "jump", here.y, {m: here.m, i: here.i, told: [...(here.told || [])], cam: cam.moving || here.busy ? undefined : null, remake: true, fight: here.fight, ...o}, on ? onward : null); }
 export const refit = () => here.wide ? setCam(fit(S.viewRect("nations"))) : again({cam: undefined, direct: true, stay: false});
