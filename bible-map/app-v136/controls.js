@@ -53,7 +53,13 @@ function speed(i) { T.opt.speed = i; C.clock.rate = T.SPEEDS[i] / T.SPEEDS[1]; c
 slower.onclick = () => speed(Math.max(0, T.opt.speed - 1)); faster.onclick = () => speed(Math.min(T.SPEEDS.length - 1, T.opt.speed + 1));
 $("play").onclick = () => T.play(!T.state.playing); $("back").onclick = () => T.step(-1); $("next").onclick = () => T.step(1); $("mback").onclick = () => T.move(-1); $("mnext").onclick = () => T.move(1);
 const setBtn = $("setbtn"), panel = $("settings");
-function placeSettings() { const b = setBtn.getBoundingClientRect(); panel.style.right = P.phone() ? "" : Math.max(6, innerWidth - b.right) + "px"; if (b.top > innerHeight / 2) { panel.style.top = ""; panel.style.bottom = innerHeight - b.top + 6 + "px"; } else { panel.style.bottom = ""; panel.style.top = b.bottom + 6 + "px"; } }
+function placeSettings() {                                   // under its button or over it where all of it has room there, else beside it; never past the window's edge
+  const b = setBtn.getBoundingClientRect(), st = panel.style, W = innerWidth, H = innerHeight; st.top = st.bottom = ""; st.maxHeight = "none"; st.right = P.phone() ? "" : Math.max(6, W - b.right) + "px";
+  const h = panel.offsetHeight, low = H - b.bottom - 12, high = b.top - 12, under = () => { st.top = b.bottom + 6 + "px"; }, over = () => { st.bottom = H - b.top + 6 + "px"; };
+  if (h <= low) under(); else if (h <= high) over(); else if (!P.phone() && b.left - 12 >= panel.offsetWidth) { st.right = W - b.left + 6 + "px"; st.top = Math.max(6, Math.min(b.top, H - 6 - h)) + "px"; st.maxHeight = H - 12 + "px"; }
+  else { low >= high ? under() : over(); st.maxHeight = Math.max(low, high) + "px"; }
+}
+addEventListener("resize", () => { if (!panel.hidden) placeSettings(); });
 setBtn.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) placeSettings(); setBtn.classList.toggle("on", !panel.hidden); setBtn.setAttribute("aria-expanded", !panel.hidden); };
 const pick = (q, f) => { const L = [...document.querySelectorAll(q)]; for (const b of L) b.onclick = () => { for (const x of L) x.classList.toggle("on", x === b); f(b); }; }, keep = {get: k => { try { return localStorage.getItem("slider." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("slider." + k, v); } catch {} }};
 for (const c of panel.querySelectorAll("input[data-k]")) c.onchange = () => { T.opt.kinds = new Set([...panel.querySelectorAll("input[data-k]:checked")].map(x => x.dataset.k)); T.anew(); };
