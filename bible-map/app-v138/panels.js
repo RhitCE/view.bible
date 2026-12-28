@@ -140,14 +140,14 @@ export function stopDetail(s) {
   const e = S.EVBY.get(s.ev), seen = [...new Set(S.JS.filter(x => x.pid === s.pid && x.a <= EX + 1e-9).map(x => Math.floor(x.a)))], site = s.site && s.figure ? s.site.replace(new RegExp(",\\s*" + s.figure + "$"), "") : s.site;
   put("J:" + s.pid, `<div><b>${esc(S.placeName(s.pid, s.place, s.a))}</b>, a stop of Jesus' track</div>` + (site ? k("Site", `${esc(site)}${s.figure ? `, ${esc(s.figure)}: ${OB()}${s.open ? "; an open ring on the map, under 70%" : ""}` : " (OpenBible.info)"}.`) : "") + (e ? k("Event", `${esc(e.t)} (${esc(e.ref)})`) : s.ref ? k("Verse", esc(s.ref)) : "") + (seen.length > 1 ? k("His visits shown so far", seen.join(", ")) : "")); markRows(s.pid);
 }
-export const nameCards = () => cards ||= fetch(new URL("../../story/name-cards.json", import.meta.url)).then(r => r.json()).catch(() => ({}));
+export const nameCards = () => cards ||= fetch(S.fileOf("name-cards")).then(r => r.json()).catch(() => ({}));
 export async function nameDetail(v, fig, title) {            // a name of the map: its years, its verses
   const N = await nameCards(), c = N[v.id] || {}, y = Math.floor(EX), dim = (c.dims || []).find(d => y >= d[0] && (d[1] == null || y < d[1])), all = Object.values(N).filter(x => x.of === c.of && x.role !== "main");
   put("N:" + v.id, `<div><b>${esc(title || v.text)}</b>${c.place && c.place !== title && c.place !== v.text ? ` <span class="k">(the Inventory's ${esc(c.place)})</span>` : ""}</div>` + (fig ? k("Site", `${esc(fig)}: ${OB()}.`) : "") + k("Shown", esc(nameWhen(c, dim))) + (c.cites ? k("Verses", esc(c.cites)) : "") + (c.dims ? k("Dimmed", c.dims.map(d => `${d[0]}–${d[1] ?? ""}: ${esc(d[2])}`).join("; ")) : "")
     + (all.length > 1 ? k("Its names", all.map(x => `${esc(x.text)} ${x.a != null ? `(${x.a}–${x.b ?? ""})` : "(—)"}`).join(" · ")) : "") + (c.how ? k("Joined by", esc(c.how) + (v.pid ? " · " + v.pid : "")) : ""));
 }
 export function nameWhen(c, dim) {
-  if (c.basis === "always") return "shown at every year"; if (c.basis === "not in Scripture") return "a name the Base Map gives, not Scripture; shown at every year"; if (c.basis === "not yet in the Inventory") return "not yet in the Inventory (shown with all names only)"; if (c.a == null) return "not yet dated in the Inventory (shown with all names only)";
+  if (c.basis === "always") return "shown at every year"; if (c.basis === "standing") return `standing by ${c.a}: ${c.from_event}`; if (c.basis === "not in Scripture") return "a name the Base Map gives, not Scripture; shown at every year"; if (c.basis === "not yet in the Inventory") return "not yet in the Inventory (shown with all names only)"; if (c.a == null) return "not yet dated in the Inventory (shown with all names only)";
   return (c.basis === "named" ? `named at ${c.from_event} (${c.a})` : c.basis === "Study 19" ? `from ${c.from_event} (${c.a}), as Study 19 places it` : `first mention: ${c.from_event} (${c.a})`) + (c.since != null && c.since > c.a ? `; on the map from ${c.since}, the place's own year (Study 19)` : "") + (c.b != null ? `; until ${c.until_event} (${c.b})` : "") + (dim ? `; ${dim[2].split(" (")[0]}` : "");
 }
 export function placeDetail(it) {                            // a place called out: its other names, its site, this year's events there

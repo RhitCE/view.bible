@@ -1,6 +1,7 @@
 // story.js: the story's files read in, and what is true in each year: who dwells where, where Israel and Jesus are, which
 // view a year rests in, which events come in which order. Nothing here draws or waits; the same year gives the same answer.
 const ver = (import.meta.url.match(/\/app-(v\d+)\//) || [])[1], at = f => new URL("../../story/" + f + ".json" + (ver ? "?" + ver : ""), import.meta.url).href;   // (as posted, the programs stand in a folder of their version, and the story is read by it: old and new never mix)
+export const fileOf = at;
 export const T = {};                                         // the story's data
 export const FILES = ["years", "areas", "israel", "jesus", "ways", "events", "names", "places", "people", "battles", "routes", "summary"];
 // how the story is told, one of three ways (the owner, 12/28/2026: "One will be events only, then the newly formed version with
