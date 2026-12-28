@@ -12,7 +12,7 @@ import {Field, area} from "./field.js";
 import {sprite, INK} from "./text.js";
 
 const RED = "#7a2a14", BLUE = "#1f4fa6", LIGHT = {[RED]: "#b35238", [BLUE]: "#5a82c8"}, ARMY = 12, RING = 20, NUM = 10;
-const short = () => S.telling.short, STEP = () => short() ? 2000 : 3200, soon = ms => short() ? ms * .65 : ms;   // the quicker telling: each step's line, rings and marks come sooner
+const short = () => S.telling.short, STEP = 3200;            // a step's time at the least; the quicker tellings shorten the rests alone: there a step ends when all of it is drawn and its words are read
 const colour = s => s === "red" || s === RED ? RED : BLUE, round = v => Math.round(v), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), same = (a, b) => !!a && !!b && far(a, b) < 1;
 let ALL = [], PRE = null;
 
@@ -160,22 +160,23 @@ function* part(P, sc, g, n, kit, k0 = 0) {                           // the map 
   const was = k0 > g.from ? L.steps[k0 - 1] && L.steps[k0 - 1].army && {p: L.steps[k0 - 1].to, a: L.steps[k0 - 1].army} : L.was; sc.army = null; if (was) armyTo(b, sc, was.p, was.a, t0, 350); b.until(T0 + (stay ? 250 : 150)); yield* kit.put(P, b); return L;
 }
 function armyTo(b, sc, p, a, at, ms) { const c = armyMark(p, colour(sc.bt.side)); sc.show(b, "battle", c, at, ms); let w = null; if (a) { w = N.makeSprite(a); sc.show(b, "labels", w, at, ms); } sc.army = {p, a, marks: [c, w].filter(Boolean)}; }
+const drawn = (b, but) => b.ops.reduce((m, o) => typeof o[1] === "function" || o[1] === but ? m : Math.max(m, o[0] + o[3]), 0);   // when the last of a step's own drawing is done
 function* step(P, sc, L, k, kit) {
   const s = sc.bt.steps[k], q = L.steps[k], b = kit.open(P), no = k + 1 + sc.first; if (!q) return; q.z = L.z; sc.k = k; const G = {o: 1}, mine = []; let t1 = 250;
-  const last = sc.trail[sc.trail.length - 1]; if (last && last.g && !sc.bt.fixed) { b.to(last.g, {o: 0}, 0, 2 * STEP(), "none"); b.call(() => { for (const a of last.marks) { overlay.remove(a); sc.on.delete(a); } }, 2 * STEP()); }   // a step's line and number fade over the two after it
+  const last = sc.trail[sc.trail.length - 1]; if (last && last.g && !sc.bt.fixed) { b.to(last.g, {o: 0}, 0, 2 * STEP, "none"); b.call(() => { for (const a of last.marks) { overlay.remove(a); sc.on.delete(a); } }, 2 * STEP); }   // a step's line and number fade over the two after it
   for (const id of s.ev || []) { const e = S.EVBY.get(id); if (e && !P.told.has(id) && Q.okEv(e, P)) kit.row(P, b, 0, e); } const words = S.stepOf(sc.bt, k); if (words.length) b.call(() => ui.sayText && ui.sayText(words.join(". ")), 0);
   if (q.to) { const v = L.stands.get(q.to.map(v => v.toFixed(1)).join()); if (v && !v.shown) { v.shown = true; const a = N.makeSprite(v.it); a.item = v.it; sc.show(b, "labels", a, 0, 500); } }
-  if (q.pts) { const m = lineMark(q, G); sc.show(b, "battle", m.line, t1, 60, m.line.o); m.head.role = "battle"; sc.on.add(m.head); overlay.ready(m.head); b.call(() => overlay.add("battle", m.head), t1); if (kit.opt.still) { b.call(() => { m.line.u = 1; m.aim(); }, t1); } else b.to(m.line, {u: 1, onUpdate: m.aim}, t1, Math.max(soon(2000), kit.real(900)), "sine.inOut"); mine.push(m.line, m.head); }
+  if (q.pts) { const m = lineMark(q, G); sc.show(b, "battle", m.line, t1, 60, m.line.o); m.head.role = "battle"; sc.on.add(m.head); overlay.ready(m.head); b.call(() => overlay.add("battle", m.head), t1); if (kit.opt.still) { b.call(() => { m.line.u = 1; m.aim(); }, t1); } else b.to(m.line, {u: 1, onUpdate: m.aim}, t1, Math.max(2000, kit.real(900)), "sine.inOut"); mine.push(m.line, m.head); }
   if (q.num) { const a = numMark(q.num, no, q.col); a.group = G; sc.show(b, "stops", a, 120, 260); mine.push(a); }
-  const ring = s.ring && s.ring.c ? {c: s.ring.c, r: s.ring.r, open: true} : L.ringed[k] && q.to ? {c: q.to, r: L.r * L.z} : null; onNow(P, sc, L, q); if (ring) { sc.rings.push(ring); sc.now.rounds.push([...scr(L.R.F, ring.c), ring.r / L.z, ring.open]); sc.show(b, "battle", ringMark(ring.c, ring.r), q.pts ? t1 + soon(1600) : t1, 900); }
-  if (q.army) { const been = sc.army && same(sc.army.p, q.to); if (!been) { if (sc.army) for (const a of sc.army.marks) sc.hide(b, a, 0, 350); armyTo(b, sc, q.to, q.army, q.pts ? t1 + soon(1900) : t1, 600); } } else if (s.to === "camp" && q.pts && sc.army) { for (const a of sc.army.marks) sc.hide(b, a, 0, 350); sc.army = null; }
+  const ring = s.ring && s.ring.c ? {c: s.ring.c, r: s.ring.r, open: true} : L.ringed[k] && q.to ? {c: q.to, r: L.r * L.z} : null; onNow(P, sc, L, q); if (ring) { sc.rings.push(ring); sc.now.rounds.push([...scr(L.R.F, ring.c), ring.r / L.z, ring.open]); sc.show(b, "battle", ringMark(ring.c, ring.r), q.pts ? t1 + 1600 : t1, 900); }
+  if (q.army) { const been = sc.army && same(sc.army.p, q.to); if (!been) { if (sc.army) for (const a of sc.army.marks) sc.hide(b, a, 0, 350); armyTo(b, sc, q.to, q.army, q.pts ? t1 + 1900 : t1, 600); } } else if (s.to === "camp" && q.pts && sc.army) { for (const a of sc.army.marks) sc.hide(b, a, 0, 350); sc.army = null; }
   if (sc.bt.fixed) special(b, sc, L, q, t1);
-  const t = q.num && words.length ? yield* kit.noteUp(P, b, 300, {heads: words}, q.num, {from: NUM + .5, least: 0, path: q.pts ? [q.pts[0], q.pts[q.pts.length >> 1], q.pts[q.pts.length - 1]] : null}) : 0; sc.trail.push({...q, g: G, marks: mine}); b.until(Math.max(STEP(), t + 60)); yield* kit.put(P, b);
+  const t = q.num && words.length ? yield* kit.noteUp(P, b, 300, {heads: words}, q.num, {from: NUM + .5, least: 0, path: q.pts ? [q.pts[0], q.pts[q.pts.length >> 1], q.pts[q.pts.length - 1]] : null}) : 0; sc.trail.push({...q, g: G, marks: mine}); b.until(Math.max(short() ? drawn(b, last && last.g) + 100 : STEP, t + 60)); yield* kit.put(P, b);
 }
 function special(b, sc, L, q, t1) {                          // Gibeon's own: the kings' rings, the hail, the sun, the X at Makkedah
   const s = q.s, B = sc.bt; if (s.kings) for (const p of B.kings) { sc.show(b, "battle", {kind: "circle", x: p[0], y: p[1], r: 10, stroke: rgba(RED), sw: 2}, t1, 900); sc.rings.push({c: p, r: 11 * L.z}); }
-  if (s.marker) sc.show(b, "battle", {kind: "circle", x: s.marker[0], y: s.marker[1], r: 6, stroke: rgba(RED), sw: 2, dash: [2, 2]}, t1 + soon(2000), 200);
-  if (s.hail) B.hail.forEach((p, j) => { const a = {kind: "circle", x: p[0], y: p[1], r: j > 5 ? 3 : 3.5, fill: rgba("#f4f1e6"), stroke: rgba("#444444"), sw: 1, dy: -14}; sc.show(b, "battle", a, t1 + soon(j * 180), 300); b.to(a, {dy: 0}, t1 + soon(j * 180), 400, "none"); });
+  if (s.marker) sc.show(b, "battle", {kind: "circle", x: s.marker[0], y: s.marker[1], r: 6, stroke: rgba(RED), sw: 2, dash: [2, 2]}, t1 + 2000, 200);
+  if (s.hail) B.hail.forEach((p, j) => { const a = {kind: "circle", x: p[0], y: p[1], r: j > 5 ? 3 : 3.5, fill: rgba("#f4f1e6"), stroke: rgba("#444444"), sw: 1, dy: -14}; sc.show(b, "battle", a, t1 + j * 180, 300); b.to(a, {dy: 0}, t1 + j * 180, 400, "none"); });
   if (s.sun) sc.show(b, "battle", sunMark(s.sun), t1, 900); if (s.x) sc.show(b, "battle", crossMark(s.x), t1, 900); for (const o of q.labels || []) { sc.words.push(o); sc.show(b, "labels", N.makeSprite(o), t1 + 270, 300); }
 }
 function* run(P, bt, kit, k0 = 0, f = null) {               // k0, f: taken up again at a step, the map where it was (after a setting)
@@ -187,7 +188,7 @@ function* run(P, bt, kit, k0 = 0, f = null) {               // k0, f: taken up a
 }
 const wait = ms => { const b = new Beat(ms); return b; };
 function* leave(P, sc, kit) {                                // out again: all of it fades as the map goes back to where it was
-  const b = kit.open(P), far = kit.far(P, sc.home.view, sc.home.cam), to = far || sc.home.cam, go = !Q.same(P.cam, to); kit.clear(P, b); P.scene = null; P.close = null; yield* kit.turn(P, {b, view: sc.home.view, cam: go ? to : null, ms: kit.fly()}); P.home = far ? sc.home.cam : null; const T0 = go ? b.len : soon(1500); for (const a of [...sc.on]) sc.hide(b, a, 0, go ? T0 * .5 : T0); b.until(T0); yield* kit.put(P, b);
+  const b = kit.open(P), far = kit.far(P, sc.home.view, sc.home.cam), to = far || sc.home.cam, go = !Q.same(P.cam, to); kit.clear(P, b); P.scene = null; P.close = null; yield* kit.turn(P, {b, view: sc.home.view, cam: go ? to : null, ms: kit.fly()}); P.home = far ? sc.home.cam : null; const T0 = go ? b.len : 1500; for (const a of [...sc.on]) sc.hide(b, a, 0, go ? T0 * .5 : T0); b.until(T0); yield* kit.put(P, b);
 }
 // closer in, only what a battle involves: its places, its peoples, the waters about it
 const WATERS = ["Sea of Chinnereth", "Jordan", "Jordan River", "the Jordan", "River Jordan", "Salt Sea"].map(N.norm);
@@ -201,8 +202,8 @@ const sodom = () => siteOf(PRE.at);
 function* rebel(P, sc, kit, quiet) {                         // quiet: its circle alone
   const c = sodom(); if (!c) return; const z = P.cam.w / cam.cw, r = sc.bt.ring, s = scr(P.F, c); if (s[0] < 20 || s[1] < 20 || s[0] > cam.cw - 20 || s[1] > cam.ch - getPeek() - 20) return;
   const R = new Room(P.F.copy()); R.round(c, r / z + 2); const num = quiet ? null : R.number(numRing(c, r / z, z)), x = {c, r, num}; sc.kept.push(x); sc.first = 1; sc.block = {boxes: R.boxes, segs: [], rounds: R.rounds, pids: new Set()}; sc.sig = "rebel"; P.scene = sc; const b = kit.open(P); kit.clear(P, b); yield* kit.turn(P, {b});
-  const big = {...ringMark(c, r), stays: true}, small = {...armyMark(c, RED), stays: true}, no = quiet ? null : numMark(num, 1, RED), g = {o: 1}, ph = {u: 0}; if (no) no.group = g; sc.show(b, "battle", big, 200, 900); sc.show(b, "battle", small, 200, 900); if (no) sc.show(b, "stops", no, 300, 260); if (!kit.opt.still) b.to(ph, {u: 60, onUpdate: () => { big.fill = rgba(RED, .17 + .07 * Math.sin(2 * Math.PI * ph.u)); }}, 200, 60 * STEP(), "none"); else big.fill = rgba(RED, .17);
-  sc.now = {boxes: [], segs: [], rounds: [[...s, r / z + 2]]}; if (quiet) { b.until(300); return yield* kit.put(P, b); } sc.trail.push({g, marks: [no], num, z}); const t = S.telling.bare ? 0 : yield* kit.noteUp(P, b, 350, short() ? {head: S.T.summary.pre} : {w: PRE.w, ref: PRE.ref}, num, {from: NUM + .5, least: 0}); b.until(Math.max(STEP(), t + 60)); yield* kit.put(P, b);
+  const big = {...ringMark(c, r), stays: true}, small = {...armyMark(c, RED), stays: true}, no = quiet ? null : numMark(num, 1, RED), g = {o: 1}, ph = {u: 0}; if (no) no.group = g; sc.show(b, "battle", big, 200, 900); sc.show(b, "battle", small, 200, 900); if (no) sc.show(b, "stops", no, 300, 260); if (!kit.opt.still) b.to(ph, {u: 60, onUpdate: () => { big.fill = rgba(RED, .17 + .07 * Math.sin(2 * Math.PI * ph.u)); }}, 200, 60 * STEP, "none"); else big.fill = rgba(RED, .17);
+  sc.now = {boxes: [], segs: [], rounds: [[...s, r / z + 2]]}; if (quiet) { b.until(300); return yield* kit.put(P, b); } sc.trail.push({g, marks: [no], num, z}); const t = S.telling.bare ? 0 : yield* kit.noteUp(P, b, 350, short() ? {head: S.T.summary.pre} : {w: PRE.w, ref: PRE.ref}, num, {from: NUM + .5, least: 0}); b.until(Math.max(short() ? 2000 : STEP, t + 60)); yield* kit.put(P, b);
 }
 function* pre(P, a, kit) { const bt = ALL.find(b => b.id === "kings14"); if (!bt || !S.EV.some(e => bt.start.includes(e.id) && Q.okEv(e, P))) return; const sc = new Scene(bt, P); yield* rebel(P, sc, kit); }
 

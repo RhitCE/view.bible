@@ -478,3 +478,17 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   #tl li.on button { background:#dfcb7c; color:#2a3222; font-weight:600; } #tl li.on .y { color:#4b4f33; font-weight:normal; }
 }
 @media (min-width:1200px) and (min-height:480px) and (pointer:coarse) { #tl button { min-height:40px; align-items:center; } }
+/* v137 (the owner, 12/28/2026: "I want the first one from this most recent batch.  The text for Play Pause, etc. is not
+   centered in the boxes.  Fix that as well."): the left bar's names and years and the buttons' words at the sizes of the Events
+   list and its buttons; the words' capitals and the arrows stand in the middle of their boxes (measured on the drawn letters:
+   the letter's own box hangs low, so the padding below lifts it; the indent makes up for the spacing after the last letter) */
+#controls button, #tell button { display:inline-flex; align-items:center; justify-content:center; line-height:1; padding-top:0; padding-bottom:1px; text-indent:.06em; }
+#controls #back, #controls #next { padding-bottom:5px; } #controls .speedbox button { padding-top:0; padding-bottom:4px; }
+#speedchip { position:relative; top:-.5px; }
+@media (max-width:1199px) { #tell button { text-indent:.02em; padding-bottom:0; } }
+@media (min-width:1200px) {
+  #tl .c > button, #tl .c.on > button, #tl li button { font-size:13px; } #tl .y { font-size:11.5px; }
+  #controls button, #controls #back, #controls #next, #speedchip, #tell button { font-size:11px; }
+  #controls #play, #tell button { padding-bottom:1.5px; } #controls #back, #controls #next, #controls .speedbox button { padding-bottom:5px; }
+  #controls #play { min-width:55px; } #speedchip { top:-1px; }
+}
