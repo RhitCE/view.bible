@@ -53,16 +53,22 @@ function speed(i) { T.opt.speed = i; C.clock.rate = T.SPEEDS[i] / T.SPEEDS[1]; c
 slower.onclick = () => speed(Math.max(0, T.opt.speed - 1)); faster.onclick = () => speed(Math.min(T.SPEEDS.length - 1, T.opt.speed + 1));
 $("play").onclick = () => T.play(!T.state.playing); $("back").onclick = () => T.step(-1); $("next").onclick = () => T.step(1); $("mback").onclick = () => T.move(-1); $("mnext").onclick = () => T.move(1);
 const setBtn = $("setbtn"), panel = $("settings");
-function placeSettings() { const b = setBtn.getBoundingClientRect(); panel.style.right = P.phone() ? "" : Math.max(6, innerWidth - b.right) + "px"; if (b.top > innerHeight / 2) { panel.style.top = ""; panel.style.bottom = innerHeight - b.top + 6 + "px"; } else { panel.style.bottom = ""; panel.style.top = b.bottom + 6 + "px"; } }
+function placeSettings() {                                   // under its button or over it where all of it has room there, else beside it; never past the window's edge
+  const b = setBtn.getBoundingClientRect(), st = panel.style, W = innerWidth, H = innerHeight; st.top = st.bottom = ""; st.maxHeight = "none"; st.right = P.phone() ? "" : Math.max(6, W - b.right) + "px";
+  const h = panel.offsetHeight, low = H - b.bottom - 12, high = b.top - 12, under = () => { st.top = b.bottom + 6 + "px"; }, over = () => { st.bottom = H - b.top + 6 + "px"; };
+  if (h <= low) under(); else if (h <= high) over(); else if (!P.phone() && b.left - 12 >= panel.offsetWidth) { st.right = W - b.left + 6 + "px"; st.top = Math.max(6, Math.min(b.top, H - 6 - h)) + "px"; st.maxHeight = H - 12 + "px"; }
+  else { low >= high ? under() : over(); st.maxHeight = Math.max(low, high) + "px"; }
+}
+addEventListener("resize", () => { if (!panel.hidden) placeSettings(); });
 setBtn.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) placeSettings(); setBtn.classList.toggle("on", !panel.hidden); setBtn.setAttribute("aria-expanded", !panel.hidden); };
 const pick = (q, f) => { const L = [...document.querySelectorAll(q)]; for (const b of L) b.onclick = () => { for (const x of L) x.classList.toggle("on", x === b); f(b); }; }, keep = {get: k => { try { return localStorage.getItem("slider." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("slider." + k, v); } catch {} }};
 for (const c of panel.querySelectorAll("input[data-k]")) c.onchange = () => { T.opt.kinds = new Set([...panel.querySelectorAll("input[data-k]:checked")].map(x => x.dataset.k)); T.anew(); };
 pick("#settings button[data-n]", b => { N.set.mode = b.dataset.n; T.again(); }); pick("button[data-a]", b => { T.opt.tribes = b.dataset.a === "on"; T.again(); }); pick("button[data-ef]", b => { T.opt.all = b.dataset.ef === "all"; P.allRows(T.opt.all); });
 pick("button[data-sz]", b => { N.set.large = b.dataset.sz === "large"; keep.set("names", b.dataset.sz); N.newSizes(); T.again(); });
-function words(v) {                                          // the words the story is told with: Scripture's own, or the Summary's; chosen in the start box or here
-  S.telling.short = v === "summary"; for (const b of document.querySelectorAll("button[data-wd]")) { const on = (b.dataset.wd === "summary") === S.telling.short; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+function words(v) {                                          // which of the three ways the story is told; chosen in the start box, at the panel's foot or in the settings
+  S.tellBy(v); for (const b of document.querySelectorAll("button[data-wd]")) { const on = b.dataset.wd === S.telling.by; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
 }
-for (const b of document.querySelectorAll("button[data-wd]")) b.onclick = () => { if ((b.dataset.wd === "summary") === S.telling.short) return; words(b.dataset.wd); keep.set("words", b.dataset.wd); T.again(); };
+for (const b of document.querySelectorAll("button[data-wd]")) b.onclick = () => { if (b.dataset.wd === S.telling.by) return; words(b.dataset.wd); keep.set("telling", b.dataset.wd); T.again(); };
 let mine = false; const less = matchMedia("(prefers-reduced-motion: reduce)"), motion = v => { T.opt.still = v; document.body.classList.toggle("lessmotion", v); for (const x of document.querySelectorAll("button[data-mo]")) x.classList.toggle("on", (x.dataset.mo === "reduced") === v); };
 pick("button[data-mo]", b => { mine = true; motion(b.dataset.mo === "reduced"); T.again(); }); less.addEventListener("change", () => { if (!mine) motion(less.matches); });
 
@@ -75,15 +81,17 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape") { if (P.on.unpin) P.on.unpin(); P.markRows(null); P.cardOff(); }
 });
 
-// ---- the page's layout: the lists' panel on a tablet, a sheet on a phone, the controls in the bar there
-const col = $("col"), bar = $("bar"), controls = $("controls"), credit = document.querySelector("details.credit"), efBox = document.querySelector("#col .evh span"), SHEET = [72, .5, .9]; let sheet = 0, size = "", laid = false;
-function place() { const inBar = P.phone() || folded(); if (inBar && controls.parentNode !== bar) bar.append(controls, setBtn); else if (!inBar && controls.parentNode === bar) { credit.after(controls); efBox.append(setBtn); } if (!panel.hidden) placeSettings(); }
+// ---- the page's layout: the lists' panel on a tablet, a sheet on a phone. Back, Play, Next and the speed in the middle under the map
+// (the owner, 12/28/2026: "I think we can move this section to the middle of the bottom of the screen."), and in their old place in
+// the panel the three ways of telling; where the time line runs along the bottom, in the middle of the bar over it
+const col = $("col"), bar = $("bar"), deck = $("deck"), under = matchMedia("(min-width:1200px) and (min-height:480px)"), controls = $("controls"), efBox = document.querySelector("#col .evh span"), SHEET = [72, .5, .9]; let sheet = 0, size = "", laid = false;
+function place() { const to = under.matches ? deck : bar, set = P.phone() || (to === bar && folded()) ? bar : efBox; if (controls.parentNode !== to) to.prepend(controls); if (setBtn.parentNode !== set) set.append(setBtn); if (!panel.hidden) placeSettings(); }
 export function layout(first) {
   place(); const ph = P.phone(); document.body.classList.toggle("sheet", ph); if (ph) { const d = document.querySelector("footer.time").getBoundingClientRect().height, h = SHEET[sheet]; col.style.height = (h > 1 ? h : Math.round((innerHeight - d) * h)) + "px"; col.style.bottom = d + "px"; $("grab").setAttribute("aria-label", ["Show the lists", "Show more", "Show less"][sheet]); } else col.style.height = col.style.bottom = "";
   layTicks(); P.layout(); frame(); const peek = ph ? SHEET[0] : 0; resize(peek); const k = [cam.cw, cam.ch, devicePixelRatio, peek].join(); if (k !== size) { size = k; N.newSizes(); if (!first && laid) T.refit(); } laid = true;
 }
 $("fold").onclick = e => { const f = main.classList.toggle("folded"); e.target.setAttribute("aria-expanded", !f); e.target.textContent = f ? "‹" : "›"; layout(); }; $("grab").onclick = () => { sheet = (sheet + 1) % 3; layout(); };
 export function start(hash) {
-  marks(); side.start(); P.on.year = onYear; P.on.rate = () => C.clock.rate; P.on.still = still; P.on.dragging = () => dragging; P.on.playing = () => T.state.playing; words(keep.get("words")); if (keep.get("names") === "large") { N.set.large = true; for (const x of document.querySelectorAll("button[data-sz]")) x.classList.toggle("on", x.dataset.sz === "large"); }
+  marks(); side.start(); P.on.year = onYear; P.on.rate = () => C.clock.rate; P.on.still = still; P.on.dragging = () => dragging; P.on.playing = () => T.state.playing; words(keep.get("telling")); if (keep.get("names") === "large") { N.set.large = true; for (const x of document.querySelectorAll("button[data-sz]")) x.classList.toggle("on", x.dataset.sz === "large"); }
   if (hash.names) { N.set.mode = hash.names; for (const x of document.querySelectorAll("#settings button[data-n]")) x.classList.toggle("on", x.dataset.n === hash.names); } speed(1); motion(less.matches); layout(true); let t = 0; const again = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => layout()); }; addEventListener("resize", again); new ResizeObserver(again).observe(box); const foot = document.querySelector("footer.time"); let fh = foot.offsetHeight; new ResizeObserver(() => { if (foot.offsetHeight !== fh) { fh = foot.offsetHeight; again(); } }).observe(foot);
 }

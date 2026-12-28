@@ -3,7 +3,12 @@
 const ver = (import.meta.url.match(/\/app-(v\d+)\//) || [])[1], at = f => new URL("../../story/" + f + ".json" + (ver ? "?" + ver : ""), import.meta.url).href;   // (as posted, the programs stand in a folder of their version, and the story is read by it: old and new never mix)
 export const T = {};                                         // the story's data
 export const FILES = ["years", "areas", "israel", "jesus", "ways", "events", "names", "places", "people", "battles", "routes", "summary"];
-export const telling = {short: false};                       // how the story is told: in Scripture's own words, or (short) each event in one short sentence, at a quicker pace
+// how the story is told, one of three ways (the owner, 12/28/2026: "One will be events only, then the newly formed version with
+// abbreviated scripture, and then the full scripture mode."; "The short version will be the default."): events, each event's title
+// and its reference and no other words (bare); summary, each event in one short sentence; scripture, in Scripture's own words.
+// The first two go at a quicker pace (short)
+export const TELLS = ["events", "summary", "scripture"], telling = {by: "summary", short: true, bare: false};
+export function tellBy(v) { telling.by = TELLS.includes(v) ? v : "summary"; telling.short = telling.by !== "scripture"; telling.bare = telling.by === "events"; }
 export const JFROM = 3944;
 export let K, JS, WY, EV, EVBY, SHAPES, FACTS, BYSK, MAX, MIN, END, FR, KEV, AEV, ASTOP, TRIBE;
 const ITEM_END = 3000;                                       // the data's own mark for a fact with no end given
@@ -115,17 +120,18 @@ export function homeOf(e) {                                  // the stop an even
 export const BIRTH = "EVT-02770", isJ = e => e.jesus || e.id === BIRTH;
 export const titled = s => String(s || "").replace(/^(a|an|the) /, (m, w) => w[0].toUpperCase() + w.slice(1) + " ").replace(/^./, c => c.toUpperCase());
 export function personOf(e) {
-  if (!e || (e.kind !== "birth" && e.kind !== "death")) return null; const m = /^(?:Birth|Death) of (.+)$/.exec(e.t || ""); return m ? {kind: e.kind, who: m[1], line: e.t, ev: e.id} : null;
+  if (!e || (e.kind !== "birth" && e.kind !== "death")) return null; const m = /^(?:Birth|Death) of (.+)$/.exec(e.t || ""); return m ? {kind: e.kind, who: m[1], line: telling.bare ? titleRef(e) : e.t, ev: e.id} : null;
 }
 // ---- the words an event, a journey or a battle's step is told with
 const said = t => t ? {head: t} : null;
-export const noteOf = e => telling.short ? said(T.summary.events[e.id] ?? (personOf(e) ? "" : e.t)) : e.note || null;
-export const moveOf = id => telling.short ? said(T.summary.moves[id]) : T.events.moves[id];
-export const wayOf = n => telling.short ? said(T.summary.ways[n]) : WY[n].note;
-export const stepOf = (bt, k) => telling.short && (T.summary.steps[bt.id] || [])[k] || bt.steps[k].text;
+export const titleRef = e => e.ref ? `${e.t} (${e.ref})` : e.t;
+export const noteOf = e => telling.bare ? personOf(e) && e.k == null ? null : {head: titleRef(e)} : telling.short ? said(T.summary.events[e.id] ?? (personOf(e) ? "" : e.t)) : e.note || null;
+export const moveOf = id => telling.bare ? null : telling.short ? said(T.summary.moves[id]) : T.events.moves[id];
+export const wayOf = n => telling.bare ? null : telling.short ? said(T.summary.ways[n]) : WY[n].note;
+export const stepOf = (bt, k) => telling.bare ? (bt.steps[k].ev || []).map(id => EVBY.get(id)).filter(Boolean).map(titleRef) : [telling.short && (T.summary.steps[bt.id] || [])[k] || bt.steps[k].text];   // (by the events alone: those the step tells, which may be none)
 export const allVerses = n => n ? [[n.w, n.ref, n.by], [n.w2, n.ref2, n.by2], ...(n.more || [])].filter(v => v[0]) : [];   // a note's verses: [words, reference, who speaks and to whom, where the words do not say it]
 export const verses = n => { let was = ""; return allVerses(n).map(([w, r, by = ""]) => { const b = by && by !== was ? by + ":" : ""; was = by; return [w, r, b]; }); };   // who speaks shown once, where the next verse goes on with the same
 export const wordsIn = t => String(t || "").split(/\s+/).filter(w => /\w/.test(w)).length;
 export const readMs = w => 500 + w * 60000 / 260;            // a caption's reading time: half a second to find it, then 260 words a minute
 export const readFor = t => Math.max(1000, readMs(wordsIn(t)));
-export const noteWords = n => [n.head, ...verses(n).flatMap(([w, r, by]) => [by, w, r])].filter(Boolean).join(" ");
+export const noteWords = n => [n.head, ...(n.heads || []), ...verses(n).flatMap(([w, r, by]) => [by, w, r])].filter(Boolean).join(" ");

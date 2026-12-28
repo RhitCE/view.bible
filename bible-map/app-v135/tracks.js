@@ -2,8 +2,9 @@
 // Jesus, the journeys of the kings' years and of the Apostles, the tribes' borders, the Levites' and the taken cities.
 // Each is given a key: from one step to the next what stays the same is left alone, the rest fades in or out.
 import * as S from "./story.js";
-import {cam, scale} from "./map.js";
+import {cam, scale, toScreen} from "./map.js";
 import {rgba} from "./overlay.js";
+import {phone} from "./panels.js";
 import {mix, figText, blockOf, setAt, H} from "./names.js";
 
 export const ISRAEL = "#1f4fa6", ISRAEL_LAND = "#4a6eb0", CRIMSON = "#8f1d2c", PALE = "#e8ddb8", PAPER = "#efe1c2", WAKE = 6;
@@ -53,10 +54,10 @@ export function wayMarks(i, M, from = -1) {
 // ---- the Roman's Road: Rome named from its first event, a mark at Golgotha while the letter speaks of the cross, Paul's way at the last
 const INKS = "#1f160d", halo = (px, r, h, col) => ({kind: "circles", each(cb) { cb(px[0], px[1], h, rgba(PALE, .95)); cb(px[0], px[1], r, rgba(col)); }}), word = (t, size, i) => ({runs: [{t, size, i}], fs: size, lh: size * 1.16, halo: H.name});
 function romanMarks(P, M, T) {
-  const rr = S.T.routes.rome, R = P.rr, at = id => S.T.routes.routes.find(r => r.n === rr.route).ev.indexOf(id), n = R.i, L = [word("Rome", 13)], v = rr.visitors; if (v.at.includes(R.e.id)) L.push(word(v.w, 11, true), word(`(${v.ref})`, 10.4, true));
-  M.set("rrome", {layer: "stops", o: 1, make: () => halo(rr.rome.px, 2.6, 3.8, INKS)}); T.fixed = [setAt(rr.rome.px, blockOf(L), -8, 4.5, -1, {key: "p:" + rr.rome.pid, pid: rr.rome.pid, name: L.map(l => l.runs[0].t).join(" "), alias: "rome"})]; T.dots = T.dots.concat([[...rr.rome.px, 4]]);
+  const rr = S.T.routes.rome, R = P.rr, at = id => S.T.routes.routes.find(r => r.n === rr.route).ev.indexOf(id), n = R.i, L = [word("Rome", 13)], v = rr.visitors; if (v.at.includes(R.e.id) && !S.telling.bare) L.push(word(v.w, 11, true), word(`(${v.ref})`, 10.4, true));
+  M.set("rrome", {layer: "stops", o: 1, make: () => halo(rr.rome.px, 2.6, 3.8, INKS)}); const B = blockOf(L), q = toScreen(...rr.rome.px, P.cam), spot = phone() && q[1] < 46 ? [6 - q[0], 40 - q[1] + B.top, 1] : q[0] - 8 - B.w >= 6 ? [-8, 4.5, -1] : [8, 4.5 - L.slice(1).reduce((h, l) => h + l.lh, 0), 1]; T.fixed = [setAt(rr.rome.px, B, ...spot, {key: "p:" + rr.rome.pid, pid: rr.rome.pid, name: L.map(l => l.runs[0].t).join(" "), alias: "rome"})]; T.dots = T.dots.concat([[...rr.rome.px, 4]]);
   if (n >= at(rr.cross[0]) && n <= at(rr.cross[1])) M.set("rrcross", {layer: "stops", o: 1, make: () => halo(rr.golgotha, 4.5, 6.1, CRIMSON)});
-  if (R.paul) { M.set("rrput", {layer: "stops", o: 1, make: () => halo(rr.puteoli.px, 2, 3.2, INKS)}); M.set("rrpaule", {layer: "fire", o: .8, make: () => ({kind: "line", pts: rr.way, w: 4.6, color: rgba(PALE), u: 1})}); M.set("rrpaul", {layer: "tracks", o: 1, make: () => ({kind: "line", pts: rr.way, w: 2.4, dash: [.1, 4.5], color: rgba(ACTSC), u: 1})}); T.fixed.push(setAt(rr.puteoli.px, blockOf([word("Puteoli", 13)]), -7.5, 15.5, -1, {key: "p:" + rr.puteoli.pid, pid: rr.puteoli.pid, name: "Puteoli"})); }
+  if (R.paul) { M.set("rrput", {layer: "stops", o: 1, make: () => halo(rr.puteoli.px, 2, 3.2, INKS)}); M.set("rrpaule", {layer: "fire", o: .8, make: () => ({kind: "line", pts: rr.way, w: 4.6, color: rgba(PALE), u: 1})}); M.set("rrpaul", {layer: "tracks", o: 1, make: () => ({kind: "line", pts: rr.way, w: 2.4, dash: [.1, 4.5], color: rgba(ACTSC), u: 1})}); T.fixed.push(setAt(rr.puteoli.px, blockOf([word("Puteoli", 13)]), ...(phone() ? [7.5, 4.5, 1] : [-7.5, 15.5, -1]), {key: "p:" + rr.puteoli.pid, pid: rr.puteoli.pid, name: "Puteoli"})); }
 }
 const ACTSC = "#5b2a86";
 

@@ -2,7 +2,7 @@
 // place out at sea. Each is set and placed ahead of its time, clear of the names called out, the journeys and the panels.
 import * as S from "./story.js";
 import {isWater} from "./map.js";
-import {INK, lineWidth, drawRuns, widthOf} from "./text.js";
+import {INK, lineWidth, drawRuns} from "./text.js";
 import {hit, segBox, segX, area, off} from "./field.js";
 import * as N from "./names.js";
 
@@ -32,15 +32,15 @@ function wrap(ws, piece, T) { const W = ws.map((w, k) => lineWidth(piece(k, k + 
   const fill = t => { const at = [0]; let x = W[0]; for (let k = 1; k < ws.length; k++) if (x + sp + W[k] > t) { at.push(k); x = W[k]; } else x += sp + W[k]; return at; };
   let at = fill(T), lo = T * .4, hi = T; const n = at.length; for (let i = 0; i < 7; i++) { const c = (lo + hi) / 2, a = fill(c); if (a.length <= n) { hi = c; at = a; } else lo = c; }
   const L = at.map((k, i) => { const r = piece(k, at[i + 1] ?? ws.length); m = Math.max(m, lineWidth(r)); return r; }); return {m, L}; }
-export function noteBlock(n, fit) {                          // n: {head, w, ref, by, w2, ref2, by2, more, wide}; fit: a width to keep to (a small screen)
+export function noteBlock(n, fit) {                          // n: {head, w, ref, by, w2, ref2, by2, more, wide}, or {heads}, several titles; fit: a width to keep to (a small screen)
   const fs = N.sizes().name * .75, L = [], gaps = []; let m = 0; const put = r => { if (L.length) gaps.push(L.length); L.push(...r.L); m = Math.max(m, r.m); };
-  const vs = S.verses(n).map(v => verseOf(v, fs));
-  if (fit) { if (n.head) { const h = splitHead(n.head); put(wrap(h.ws, (i, k) => headRuns(h.ws.slice(i, k), h.ref, k === h.ws.length, fs), fit)); } for (const {ws, piece} of vs) put(wrap(ws, piece, fit)); }
+  const vs = S.verses(n).map(v => verseOf(v, fs)), heads = n.heads || (n.head ? [n.head] : []);
+  if (fit) { for (const t of heads) { const h = splitHead(t); put(wrap(h.ws, (i, k) => headRuns(h.ws.slice(i, k), h.ref, k === h.ws.length, fs), fit)); } for (const {ws, piece} of vs) put(wrap(ws, piece, fit)); }
   else {
-    const H = n.head ? headLines(n.head, fs) : null; let first = null, rest = vs;
+    const Hs = heads.map(t => headLines(t, fs)), H = Hs[0] || null; let first = null, rest = vs;
     if (n.w) { const {ws, piece} = vs[0]; for (let i = 1; i <= ws.length; i++) { const A = piece(0, i, null), B = piece(i, ws.length), w = Math.max(lineWidth(A), lineWidth(B)); if (!first || w < first.m - .01) first = {m: w, L: [A, B]}; }
       const one = piece(0, ws.length), all = lineWidth(one); if (H && all <= H.m * 1.02) first = {m: all, L: [one]}; rest = vs.slice(1); }
-    if (H) put(H); if (first) put(first);
+    for (const h of Hs) put(h); if (first) put(first);
     rest.forEach(({ws, piece}, q) => { const one = lineWidth(piece(0, ws.length)), lim = n.wide && q === 0 ? Math.max(m, one / 3) * 1.5 : Math.max(m * 1.1, fs * 14); put(one <= lim ? {m: one, L: [piece(0, ws.length)]} : wrap(ws, piece, lim)); });
   }
   const lh = fs * 1.27, rule = fs * .2, px = fs * .467, py = fs * .2;
@@ -52,13 +52,14 @@ export function halves(n) {                                   // a note too long
 }
 export function cardBlock(ps, place) {                       // a birth's or a death's card, one line: the mark and the title, a family's in turn
   const fs = N.sizes().name * .75, lh = fs * 1.27, rule = fs * .2, px = fs * .467, py = fs * .2, mk = k => markPoints(k, fs * (k === "birth" ? .693 : .767)), t = p => place ? `${p.line} · ${place}` : p.line;
-  const m = Math.max(...ps.map(p => mk(p.kind).w + mk(p.kind).gap)), w = Math.max(...ps.map(p => widthOf(t(p), {size: fs})));
-  return {kind: "card", ps, t, mk, fs, lh, rule, px, py, w: Math.ceil(rule + px + m + w + px), h: Math.ceil(2 * py + lh), words: ps[0].line};
+  const R = new Map(ps.map(p => { const h = S.telling.bare && splitHead(p.line); return [p, h && h.ref ? [...headRuns(h.ws, h.ref, true, fs), ...(place ? [{t: ` · ${place}`, size: fs}] : [])] : [{t: t(p), size: fs}]]; }));   // (told by the events alone: its reference with it)
+  const m = Math.max(...ps.map(p => mk(p.kind).w + mk(p.kind).gap)), w = Math.max(...ps.map(p => lineWidth(R.get(p))));
+  return {kind: "card", ps, runs: p => R.get(p), mk, fs, lh, rule, px, py, w: Math.ceil(rule + px + m + w + px), h: Math.ceil(2 * py + lh), words: ps[0].line};
 }
 export function drawPaper(D, x, y, p) { return ctx => {      // the paper, its edge, the rule down its left, the words
   ctx.fillStyle = PAPER; ctx.fillRect(x, y, D.w, D.h); ctx.strokeStyle = EDGE; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, D.w - 1, D.h - 1);
   ctx.fillStyle = D.kind === "card" ? CARD[p.kind].rule : RULE; ctx.fillRect(x, y, D.rule, D.h); const x0 = x + D.rule + D.px;
-  if (D.kind === "card") { const m = D.mk(p.kind), base = y + D.py + D.lh / 2 + .345 * D.fs; ctx.fillStyle = CARD[p.kind].mark; ctx.beginPath(); m.p.forEach((q, i) => i ? ctx.lineTo(x0 + q[0], base + q[1]) : ctx.moveTo(x0 + q[0], base + q[1])); ctx.closePath(); ctx.fill(); drawRuns(ctx, [{t: D.t(p), size: D.fs}], x0 + m.w + m.gap, base, null); return; }
+  if (D.kind === "card") { const m = D.mk(p.kind), base = y + D.py + D.lh / 2 + .345 * D.fs; ctx.fillStyle = CARD[p.kind].mark; ctx.beginPath(); m.p.forEach((q, i) => i ? ctx.lineTo(x0 + q[0], base + q[1]) : ctx.moveTo(x0 + q[0], base + q[1])); ctx.closePath(); ctx.fill(); drawRuns(ctx, D.runs(p), x0 + m.w + m.gap, base, null); return; }
   D.L.forEach((l, i) => drawRuns(ctx, l, x0, y + D.py + D.lh * (i + .5 + .4 * D.gaps.filter(g => i >= g).length) + .345 * D.fs, null)); }; }
 
 // ---- where the words go. A cost for every spot about the place, by what the paper and its leader would cover

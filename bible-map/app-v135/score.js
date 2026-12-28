@@ -173,7 +173,7 @@ function* act(P, a) {
 }
 const pace = (P, e, text) => { const n = nextAct(P, P.i); if (!n) return 500; const x = n.e; return x && (x.pid && x.pid === e.pid || x.px && e.px && Math.hypot(x.px[0] - e.px[0], x.px[1] - e.px[1]) < 1) ? readable(text) : 500; };
 function* event(P, a, w = {}) {                              // one event. w: {px, item}: at a place passed on the way; {at}: at the stop they leave
-  const e = a.e; yield* gate(P); const b = open(P); if (lost(e)) { jesusDisc(P, b, e); row(P, b, 0, e); const ref = e.ref ? ` (${e.ref})` : "", n = short() ? S.noteOf(e) || {head: e.t} : {head: e.t + ref, ...(e.note || {})}; const t = yield* noteUp(P, b, 300, n, null, {least: 0}); b.call(() => ui.say(e), 0); b.until(Math.max(t, 900) + 100); return yield* put(P, b); }
+  const e = a.e; yield* gate(P); const b = open(P); if (lost(e)) { jesusDisc(P, b, e); row(P, b, 0, e); const ref = e.ref ? ` (${e.ref})` : "", n = short() ? S.noteOf(e) || {head: S.telling.bare ? e.t + ref : e.t} : {head: e.t + ref, ...(e.note || {})}; const t = yield* noteUp(P, b, 300, n, null, {least: 0}); b.call(() => ui.say(e), 0); b.until(Math.max(t, 900) + 100); return yield* put(P, b); }
   if (S.personOf(e) && e.k == null && !(short() && S.noteOf(e))) return yield* people(P, a, b, w); jesusDisc(P, b, e); row(P, b, 0, e); b.call(() => ui.say(e), 0);
   const bt = BATTLES && BATTLES.starts(e, P), first = !(fast() && P.named === P.yr), seen = N.set.mode !== "off" || F0(P), own = e.k != null, inIt = !!bt && !!battleOf(P, e), n = short() ? inIt ? null : S.noteOf(e) : e.note || (w.legs && !w.legs.has(e.id) && S.T.events.moves[e.id]) || null;   // (a battle's own step tells it)
   if (inIt) b.until(250); else if (own) { if (n && !fast() && seen) { const c = w.at || stopPoint(P, S.K[e.k]), s = toScreen(c[0], c[1], P.cam), q = e.px && on(P, e.px) ? toScreen(e.px[0], e.px[1], P.cam) : null, off = q && Math.hypot(q[0] - s[0], q[1] - s[1]) > 24; if (off) callUp(P, b, FIRST, [eventItem(e)], holdFor(e.vname || e.place) + readable(O.noteBlock(n).words)); yield; const t = yield* noteUp(P, b, FIRST + 60, n, off ? e.px : c, {from: off ? 3.5 : ringOf(P).ring + 2}); b.until(Math.max(t + 60, FIRST + 1100)); } else b.until(short() ? 250 : 1000); }
@@ -236,7 +236,7 @@ export function* travel(P, j, back) {                        // the line from th
     if (to) { yield* gate(P); const d = yield* turn(P, {view: k.view, cam: to, ms: fit(S.stopRect(k)).w < P.cam.w * .98 ? FLY() : NEAR()}); d.until(d.len + (short() ? 100 : 350)); yield* put(P, d); } else P.view = k.view; }
 }
 function* theEnd(P, a) {                                     // each to his own inheritance
-  if (P.stop < 0) { P.y = a.y; P.gone = true; return; } const k = S.K[P.stop], c = S.cen(k.pts), b = open(P), disc = P.marks.get("isr" + P.stop), ring = P.marks.get("ring" + P.stop); for (const m of [disc, ring]) if (m) b.to(m.a, {s: .1}, 0, 840, "power1.inOut"); const t = yield* noteUp(P, b, 100, S.moveOf("END"), c, {}); b.until(Math.max(900, t)); yield* put(P, b);
+  if (P.stop < 0) { P.y = a.y; P.gone = true; return; } const k = S.K[P.stop], c = S.cen(k.pts), b = open(P), disc = P.marks.get("isr" + P.stop), ring = P.marks.get("ring" + P.stop); for (const m of [disc, ring]) if (m) b.to(m.a, {s: .1}, 0, 840, "power1.inOut"); const n = S.moveOf("END"), t = n ? yield* noteUp(P, b, 100, n, c, {}) : 0; b.until(Math.max(900, t)); yield* put(P, b);
   yield* gate(P); const d = yield* turn(P, {y: a.y, view: "canaan", cam: P.view === "canaan" ? null : fit(S.viewRect("canaan")), set: {gone: true, passed: [], trail: null}}); yield* put(P, d);
 }
 
@@ -259,8 +259,8 @@ function* way(P, n) {
   if (words && ps.length) { const at = L.p.length > 1 ? L.q[0] : L.p[0], to = L.p.length > 1 ? L.p[0] : L.q[0]; yield* noteUp(P, b, 60, words, at.px, {path: [at.px, ...(L.via || []), to.px], keep: L.p.concat(L.q).filter(s => s !== at).map(s => s.px).concat(L.via || []), from: 4}); }
   b.len = T1 + after(); yield* put(P, b);
 }
-function* gap(P) {                                           // the years the map holds nothing of
-  yield* gate(P); const Y = S.T.years, t = y => S.bcText(y).replace(/^c\. | BC$/g, ""), b = open(P), A0 = Y.gapFrom, B0 = Y.gapTo - 1, w = yield* noteUp(P, b, 100, {head: short() ? S.T.summary.gap : `This map has no events from Year ${A0} to ${B0}, c. ${t(A0)} to ${t(B0)} BC, between Nehemiah's last days in Jerusalem and the Gospels.`}, null, {}); b.until(w); yield* put(P, b); yield* gate(P);
+function* gap(P) {                                           // the years the map holds nothing of; by the events alone, nothing is said of them
+  if (S.telling.bare) return; yield* gate(P); const Y = S.T.years, t = y => S.bcText(y).replace(/^c\. | BC$/g, ""), b = open(P), A0 = Y.gapFrom, B0 = Y.gapTo - 1, w = yield* noteUp(P, b, 100, {head: short() ? S.T.summary.gap : `This map has no events from Year ${A0} to ${B0}, c. ${t(A0)} to ${t(B0)} BC, between Nehemiah's last days in Jerusalem and the Gospels.`}, null, {}); b.until(w); yield* put(P, b); yield* gate(P);
 }
 
 // ---- where the story stands at a year, at rest

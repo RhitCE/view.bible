@@ -47,7 +47,7 @@ main { display:grid; grid-template-columns:minmax(0,1fr) 430px; min-height:0; po
    be labeled", named on the map as the peoples are): on a laptop no lists' column; what is clicked on the map opens its card */
 #left { display:none; }
 #col { border-left:1px solid var(--rule); display:flex; flex-direction:column; min-height:0; padding:10px 0 0 14px; font-size:13.5px; background:var(--paper); }
-#col .top { flex:none; max-height:50%; overflow:auto; padding-right:12px; }
+#col .top { flex:0 1 auto; min-height:48px; max-height:50%; overflow:auto; padding-right:12px; }   /* v135: in a low window it gives way, so that the panel's last row is not cut */
 #col .top:empty { display:none; }
 #col h2 { font-size:12px; font-weight:normal; letter-spacing:.2em; text-transform:uppercase; color:var(--soft);
   margin:10px 12px 6px 0; border-bottom:1px solid var(--rule); padding-bottom:3px; }
@@ -179,6 +179,7 @@ div#map { overflow:hidden; }
 #sbx .list { position:absolute; left:0; right:0; top:calc(100% + 6px); background:var(--paper); border:1px solid var(--rule);
   box-shadow:0 2px 10px rgba(0,0,0,.18); text-align:left; z-index:1; max-height:calc(var(--u) * 232px); overflow-y:auto; }
 #sbx .list[hidden] { display:none; }
+#sbx .list.up { top:auto; bottom:calc(100% + 6px); }   /* v135: over the search where the map has no room under it */
 #sbx .list button { display:block; width:100%; text-align:center; font:inherit; font-size:calc(var(--u) * 17px); color:var(--ink); background:none;
   border:none; border-bottom:1px solid rgba(205,191,159,.55); padding:calc(var(--u) * 7px) calc(var(--u) * 12px); cursor:pointer; }
 #sbx .list button:last-child { border-bottom:none; }
@@ -222,20 +223,22 @@ body.sbx-phone #sbx .names i { display:none; }
 @container (max-width:719px) { #sbx .tell i { flex:none; } #sbx .tell button { font-size:min(calc(var(--u) * 17px), 3.8cqw); } }   /* (on a narrow map all three still on one line, clear of its edges) */
 body.sbx-phone #sbx .names { display:flex; }
 body.sbx-phone #sbx .names i { display:block; }
-body.sbx-phone #sbx .six { grid-template-columns:repeat(3, calc(var(--u) * 118px)); row-gap:calc(var(--u) * 6px); }
-body.sbx-phone #sbx .six button:nth-child(4) { border-left:none; }
 /* v122: the six within the map: on a phone held upright three to a line in its 608 px (the third was cut at the map's edge),
    on its side in one line; in a window under 760 px three to a line too (the first and the last two stood off the map) */
 body.sbx-phone #sbx { --u:1.6; }
-@media (orientation:landscape) { body.sbx-phone #sbx { --u:1.2; } body.sbx-phone #sbx .six { grid-template-columns:repeat(6, calc(var(--u) * 118px)); }
-  body.sbx-phone #sbx .six button:nth-child(4) { border-left:1px solid rgba(138,105,30,.55); } }
+@media (orientation:landscape) { body.sbx-phone #sbx { --u:1.2; } }
 /* the box measured by the map it lies on: where the six do not stand in one line there, three to a line; on a phone on its side
    the lines closer together, so that all of it is in sight with the choice of the words under it */
 #sbx { container-type:inline-size; }
-@container (max-width:719px) { #sbx .six { grid-template-columns:repeat(3, calc(var(--u) * 118px)); row-gap:calc(var(--u) * 6px); } #sbx .six button:nth-child(4) { border-left:none; } }
+/* v135: startbox.js measures the map: the six in one line or three to a line, whichever leaves the words larger (.three), the
+   words as large as the map holds (--u), over the whole page where the map is too low for them (.whole); the key, the ages and
+   the icon out of sight where the box's words would lie on them (.sbx-under) */
+#sbx.three .six { grid-template-columns:repeat(3, calc(var(--u) * 118px)); row-gap:calc(var(--u) * 6px); } #sbx.three .six button:nth-child(4) { border-left:none; }
+#sbx.snug .in { margin-top:0; }
+#sbx.whole { position:fixed; z-index:40; background:var(--paper); }
+.sbx-under { visibility:hidden !important; }
 @media (orientation:landscape) { body.sbx-phone #sbx .in { margin-top:0; } body.sbx-phone #sbx .rule { margin:calc(var(--u) * 11px) auto calc(var(--u) * 9px); }
   body.sbx-phone #sbx .find { margin-top:calc(var(--u) * 14px); } body.sbx-phone #sbx .tell { margin-top:calc(var(--u) * 11px); } }
-@media (max-width:759px) { #sbx .six { grid-template-columns:repeat(3, calc(var(--u) * 118px)); row-gap:calc(var(--u) * 6px); } #sbx .six button:nth-child(4) { border-left:none; } }
 /* v110: the route followed, its name over the list of its events, with its x to end it */
 #rhead { display:flex; justify-content:space-between; align-items:baseline; margin:0 12px 4px 0; font-family:"EB Garamond", var(--serif);
   font-variant-caps:small-caps; letter-spacing:.05em; font-size:15px; color:var(--accent); }
