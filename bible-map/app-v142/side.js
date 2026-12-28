@@ -25,7 +25,7 @@ const PARTS = () => [
 export function start() {
   parts = PARTS().map(([n, L], i) => ({i, n, L: L.filter(Boolean).sort((a, b) => a.y - b.y)})); parts.forEach((p, i) => { p.a = i ? p.L[0].y : S.MIN; for (const l of p.L) l.p = p; }); all = parts.flatMap(p => p.L);
   const line = (w, y, more = "") => `<button type="button"${more}><span>${esc(w)}</span><span class="y">${whole(y)}</span></button>`, go = y => { T.hands(); show(y); T.jump(y); };
-  nav.innerHTML = parts.map(p => `<div class="c">${line(p.n, p.a, ' aria-expanded="false"')}<ul>${p.L.map(l => `<li>${line(l.w, l.y)}</li>`).join("")}</ul></div>`).join("");
+  nav.innerHTML = '<h2>Timeline</h2>' + parts.map(p => `<div class="c">${line(p.n, p.a, ' aria-expanded="false"')}<ul>${p.L.map(l => `<li>${line(l.w, l.y)}</li>`).join("")}</ul></div>`).join("");
   drawn = [...nav.querySelectorAll(".c")].map(d => ({d, b: d.querySelector("button"), li: [...d.querySelectorAll("li")]})); drawn.forEach((q, i) => { q.b.onclick = () => go(parts[i].a); q.li.forEach((n, k) => { n.firstChild.onclick = () => go(parts[i].L[k].y); }); });
 }
 export function show(y) {                                    // the part and the event the map is at, or is on its way to

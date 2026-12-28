@@ -464,7 +464,8 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   footer.time { position:fixed; left:0; top:25px; bottom:0; width:286px; padding:0; border-top:0; background:#3a4430; overflow-y:auto; display:block; scrollbar-width:thin; scrollbar-color:#6b7758 #3a4430; }
   #track, #fine { position:absolute; left:0; top:0; width:100%; height:0; overflow:hidden; opacity:0; visibility:hidden; pointer-events:none; margin:0; }
   footer.time #bar:not(:empty) { flex-wrap:wrap; padding:10px 12px; background:var(--paper); }
-  #tl { display:block; padding:12px 0; color:#e9e6d0; font-family:var(--serif); user-select:none; -webkit-user-select:none; }
+  #tl h2 { box-sizing:border-box; height:27px; margin:0 16px 6px 18px; font-size:12px; font-weight:normal; letter-spacing:.2em; text-transform:uppercase; color:#e9e6d0; border-bottom:1px solid #6b7758; line-height:23px; }   /* (as the Events heading, its line at the same height) */
+  #tl { display:block; padding:10px 0 12px; color:#e9e6d0; font-family:var(--serif); user-select:none; -webkit-user-select:none; }
   #tl button { font:inherit; color:inherit; background:none; border:0; margin:0; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:baseline; width:100%; line-height:1.17; white-space:nowrap; }
   #tl button:focus-visible { outline:2px solid #dfcb7c; outline-offset:-2px; }
   #tl .y { white-space:nowrap; margin-left:8px; font-size:12px; color:#b2b796; font-variant-numeric:tabular-nums; }
