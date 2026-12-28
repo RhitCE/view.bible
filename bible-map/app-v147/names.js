@@ -265,7 +265,7 @@ function anchor(F, want, y, op, named, out) {
   for (const L of tries) if (add(centredAt(F, P, block(L), offs, {n: 6, lines: wet ? {way: 6, jl: 4} : {way: 6, jl: 4, riv: 2}, test: s => wet ? F.wet(s, 3) > .999 && F.sameWater(F.scr(P[0], P[1]), [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]) : F.wet(s) < .05}))) return;
 }
 
-// ---- the cities a view always has by name (names.json, cities; the owner, 12/28/2026: "Please show those four cities on the map"):
+// ---- the cities a view always has by name (names.json, cities; four, at the owner's word, 12/28/2026):
 // each from the year Scripture gives it, beside its dot; by Israel's circle on a line, its letters outside; captions keep clear of it. A site under 70%: the open dot and its figure
 function city(F, w, y, q, named, out) {
   if (y < w.a || (w.b != null && y >= w.b) || named.has(w.pid) || named.has(norm(w.name))) return; const P = S.dotOf(w.pid), p = P && F.scr(P[0], P[1]); if (!p || !F.onMap(p, 8)) return;

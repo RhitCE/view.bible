@@ -82,8 +82,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ---- the page's layout: the lists' panel on a tablet, a sheet on a phone. Back, Play, Next and the speed in the middle under the map
-// (the owner, 12/28/2026: "I think we can move this section to the middle of the bottom of the screen."), and in their old place in
-// the panel the three ways of telling; where the time line runs along the bottom, in the middle of the bar over it
+// (the owner, 12/28/2026), and in their old place in the panel the three ways of telling; where the time line runs along the
+// bottom, in the middle of the bar over it
 const col = $("col"), bar = $("bar"), deck = $("deck"), under = matchMedia("(min-width:1200px) and (min-height:480px)"), controls = $("controls"), efBox = document.querySelector("#col .evh span"), SHEET = [72, .5, .9]; let sheet = 0, size = "", laid = false;
 function place() { const to = under.matches ? deck : bar, set = P.phone() || (to === bar && folded()) ? bar : efBox; if (controls.parentNode !== to) to.prepend(controls); if (setBtn.parentNode !== set) set.append(setBtn); if (!panel.hidden) placeSettings(); }
 export function layout(first) {

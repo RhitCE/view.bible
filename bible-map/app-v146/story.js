@@ -4,10 +4,9 @@ const ver = (import.meta.url.match(/\/app-(v\d+)\//) || [])[1], at = f => new UR
 export const fileOf = at;
 export const T = {};                                         // the story's data
 export const FILES = ["years", "areas", "israel", "jesus", "ways", "events", "names", "places", "people", "battles", "routes", "summary"];
-// how the story is told, one of three ways (the owner, 12/28/2026: "One will be events only, then the newly formed version with
-// abbreviated scripture, and then the full scripture mode."; "The short version will be the default."): events, each event's title
-// and its reference and no other words (bare); summary, each event in one to three short sentences; scripture, in Scripture's own words.
-// The first two go at a quicker pace (short)
+// how the story is told, one of three ways (the owner, 12/28/2026; the map opens with the short one, summary): events, each
+// event's title and its reference and no other words (bare); summary, each event in one to three short sentences; scripture, in
+// Scripture's own words. The first two go at a quicker pace (short)
 export const TELLS = ["events", "summary", "scripture"], telling = {by: "summary", short: true, bare: false};
 export function tellBy(v) { telling.by = TELLS.includes(v) ? v : "summary"; telling.short = telling.by !== "scripture"; telling.bare = telling.by === "events"; }
 export const JFROM = 3944;

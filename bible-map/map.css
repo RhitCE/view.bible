@@ -4,7 +4,7 @@ header .vb-mark .smc { font-variant-caps: all-small-caps; letter-spacing: .07em;
 header .vb-mark i { font-style: normal; margin: 0 .04em 0 -.03em; }
 @media (max-width:839px) { header .vb-mark { font-size: 16px; padding-right: 12px; } }
 header#site .vb-mark { font-size: 16px; padding-right: 0; border-right: 0; }
-/* the Slider v78 (the owner, 11/19/2026: "I want to move the View.Bible to the right to center on the screen"): the name in the middle of the header */
+/* the Slider v78 (the owner, 11/19/2026): the name View.Bible in the middle of the header */
 header#site { position: relative; }
 header#site .vb-mark { position: absolute; left: 50%; transform: translateX(-50%); }
 @media (max-width:359px) { header .vb-mark { display: none; } }
@@ -23,11 +23,11 @@ details.credit .vb-set a { color: inherit; text-underline-offset: 2px; }
 html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); font-family:var(--serif); }
 body { display:grid; grid-template-rows:auto 1fr auto; height:100vh; overflow:hidden; }
 header { height:24px; border-bottom:1px solid var(--rule); display:flex; align-items:center; gap:14px; padding:0 18px; font-size:12px; }   /* for View.Bible's links */
-/* laptops (the user, 10/01/2026: "One column is way too busy"): the lists on the left as in v14, the map, the events */
+/* laptops (the user, 10/01/2026: not all in one column): the lists on the left as in v14, the map, the events */
 main { display:grid; grid-template-columns:minmax(0,1fr) 430px; min-height:0; position:relative; }
-/* v77 (the owner, 11/19/2026: "I want to keep the Israel portion at the top of the left bar, but I want to try it without the
-   beige background, just text over the map"): the lists' column is text over the map's left edge, haloed as the key is, with
-   no paper and no rules; only its lines and buttons take a click, the map takes the rest */
+/* v77 (the owner, 11/19/2026: Israel's part stays at the top of the left bar, tried without its beige ground): the lists'
+   column is text over the map's left edge, haloed as the key is, with no paper and no rules; only its lines and buttons take a
+   click, the map takes the rest */
 #left { position:absolute; left:0; top:0; z-index:4; width:340px; max-height:100%; overflow:auto; padding:10px 14px; font-size:13.5px;
   pointer-events:none; scrollbar-width:thin; text-shadow:0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper); }
 #left .row, #left h2.fold, #left button { pointer-events:auto; }
@@ -36,15 +36,15 @@ main { display:grid; grid-template-columns:minmax(0,1fr) 430px; min-height:0; po
   margin:10px 0 6px; border-bottom:1px solid var(--rule); padding-bottom:3px; }
 #left h2:first-child { margin-top:0; }
 #left h2 { border-bottom:none; width:fit-content; }   /* v77: no rules over the map */
-/* v77 (the owner, 11/19/2026: "remove the 'Others on the Map' or find a way to conceal it unless opened or expanded";
-   Elsewhere the same): each a heading with a + that opens its list and a minus that folds it, folded when the page opens */
+/* v77 (the owner, 11/19/2026: Others on the map taken out or hidden until it is opened; Elsewhere the same): each a heading
+   with a + that opens its list and a minus that folds it, folded when the page opens */
 #left h2.fold { cursor:pointer; }
 #left h2.fold::before { content:"+ "; font-weight:bold; }
 #left h2.fold[aria-expanded="true"]::before { content:"− "; }
 #left h2.fold[aria-expanded="false"] + div { display:none; }
 #left h2.selh, #left #detail { display:none; }   /* v77: what is clicked on the map opens its card there (#gcard) */
-/* v78 (the owner, 11/19/2026, of Others on the map and Elsewhere: "I want to remove this"; of Israel's part: "Israel needs to
-   be labeled", named on the map as the peoples are): on a laptop no lists' column; what is clicked on the map opens its card */
+/* v78 (the owner, 11/19/2026: Others on the map and Elsewhere taken out; Israel named on the map as the peoples are): on a
+   laptop no lists' column; what is clicked on the map opens its card */
 #left { display:none; }
 #col { border-left:1px solid var(--rule); display:flex; flex-direction:column; min-height:0; padding:10px 0 0 14px; font-size:13.5px; background:var(--paper); }
 #col .top { flex:0 1 auto; min-height:48px; max-height:50%; overflow:auto; padding-right:12px; }   /* v135: in a low window it gives way, so that the panel's last row is not cut */
@@ -121,8 +121,8 @@ div#map { overflow:hidden; }
 .empty { color:var(--soft); font-style:italic; padding:6px 2px; }
 #detail { font-size:13px; line-height:1.45; }
 #detail .k { color:var(--soft); }
-/* v77 (the owner, 11/19/2026: "add the 'card' for each of the different groups if clicked in the actual map area. The card is
-   something that I am calling what pops up when you click a person on the timeline"): on a laptop what is clicked on the map
+/* v77 (the owner, 11/19/2026: a card for each group clicked on the map, the kind that a click on a person opens on the
+   timeline): on a laptop what is clicked on the map
    opens its card beside the click, set as the timeline's card is: the list it is in, its name, its line, then each fact
    under its label; the ×, Escape or a click on the map's open ground closes it */
 #gcard { position:absolute; z-index:7; width:340px; max-height:calc(100% - 16px); overflow:auto; background:#f7f7f7; border:1px solid #ccc;
@@ -140,15 +140,15 @@ div#map { overflow:hidden; }
 #gcard .x { position:absolute; top:8px; right:10px; width:30px; height:30px; padding:0; font-family:"Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;
   font-size:20px; line-height:1; color:#666; background:none; border:none; cursor:pointer; }
 #gcard .x:hover { color:#222; }
-/* v77 (the owner, 11/19/2026: "when the map first loads, can we have the 'play' button have a white or yellowish pulse behind
-   it"; "Like the front page would be great."): the front page's gold glow pulsing behind Play until it is first pressed */
-/* v78 (the owner, 11/19/2026: "The pulsing Play button needs to stop after three times. It needs to be a little more intense
-   with a slightly more white hue due to the background color on this page."): three pulses, then still; at its height a
-   near-white ring at the button's edge inside a fuller glow, the gold taken a third of the way to white */
+/* v77 (the owner, 11/19/2026: a white or yellowish pulse behind Play as the map first loads, as on the front page): the front
+   page's gold glow pulsing behind Play until it is first pressed */
+/* v78 (the owner, 11/19/2026: no more than three pulses, a little stronger and whiter, for this page's ground): three pulses,
+   then still; at its height a near-white ring at the button's edge inside a fuller glow, the gold taken a third of the way to
+   white */
 @keyframes playcall { 0%, 100% { box-shadow:0 0 0 0 rgba(255,250,232,0), 0 0 0 0 rgba(220,192,120,0); }
   50% { box-shadow:0 0 0 2px rgba(255,250,232,1), 0 0 20px 6px rgba(220,192,120,1); } }
 #play.invite { animation:playcall 1.6s ease-in-out 3; }
-/* v85: the start box, The Title Page (the owner, 11/21/2026: "Go with that."): the map under a wash of its own parchment,
+/* v85: the start box, The Title Page (the owner's choice, 11/21/2026): the map under a wash of its own parchment,
    the question, the four names and a gold-ruled line to type in, in the site name's small capitals */
 #sbx { --u:1; position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center;
   background:radial-gradient(ellipse 58% 46% at 50% 47%, rgba(244,236,218,.96) 0%, rgba(244,236,218,.9) 52%, rgba(244,236,218,.42) 100%);
@@ -192,7 +192,7 @@ div#map { overflow:hidden; }
 body.sbx-phone #sbx { --u:2; background:radial-gradient(ellipse 80% 40% at 50% 46%, rgba(244,236,218,.97) 0%, rgba(244,236,218,.93) 55%, rgba(244,236,218,.72) 100%); }
 body.sbx-phone #sbx .names { display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--u) * 4px) 0; }
 body.sbx-phone #sbx .names i { display:none; }
-/* v110: the welcome, the second of the six designs, 'Follow Me' (the owner, 11/29/2026: "Number 2."; D073): the four names
+/* v110: the welcome, the second of the six designs, 'Follow Me' (the owner's choice, 11/29/2026; D073): the four names
    small above, Jesus marked; the call and its verse; the gold rule; the six routes in one line, divided by gold hairlines;
    the search below */
 #sbx .in { width:min(calc(var(--u) * 760px), calc(100% - 40px)); }
@@ -282,9 +282,9 @@ footer.time { border-top:1px solid var(--rule); padding:6px 18px 10px; display:g
 #year.onland { text-shadow:0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper), 0 0 8px var(--paper); }   /* v122: over a view's own land, the paper's edge about the letters, as the map's names have */
 #year { position:absolute; top:8px; left:8px; font-size:18px; white-space:nowrap; font-variant-numeric:tabular-nums;
   padding:1px 7px 2px; pointer-events:none; }   /* just under the key, at the map's top left (the owner, 10/07/2026) */   /* text alone (the owner, 10/06/2026) */   /* the year alone, at the map's top (the owner, 10/06/2026) */
-/* v78 (the owner, 11/19/2026: "I want to change the Years to the same style as View.Bible"; "Please keep the year as you
-   revised it"): the year in the site's name's own letter, EB Garamond in small capitals, at its size (the page's own serif
-   where the font is not loaded, opened from the disk) */
+/* v78 (the owner, 11/19/2026: the years in the style of the name View.Bible; the year kept as then revised): the year in the
+   site's name's own letter, EB Garamond in small capitals, at its size (the page's own serif where the font is not loaded,
+   opened from the disk) */
 #year { font-family:"EB Garamond", var(--serif); font-size:16px; font-variant-caps:small-caps; letter-spacing:.07em; }
 #track { position:relative; }
 #slider { width:100%; accent-color:var(--accent); margin:0; }
@@ -325,7 +325,7 @@ footer.time { border-top:1px solid var(--rule); padding:6px 18px 10px; display:g
 @keyframes callin { from { opacity:0; } to { opacity:1; } }
 @keyframes callaway { from { opacity:1; } to { opacity:0; } }
 /* the page's own names on a halo of the lit parchment, as the label study's lettering (J1-A, Map Style; the owner,
-   10/06/2026: "Yes, I want the look from the decisions"): the names 2.4 px at 90 %, the notes under them 2 px at 85 %, the
+   10/06/2026: the look the decisions give): the names 2.4 px at 90 %, the notes under them 2 px at 85 %, the
    lands and peoples 2.8 px at 55 % (J1-A's widths in step with the page's larger type); the water names as they were,
    the cards on their own paper */
 #callouts .callout text, #trail text { paint-order:stroke; stroke:#e8ddb8; stroke-width:2.4px; stroke-opacity:.9; stroke-linejoin:round; }
@@ -454,8 +454,8 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   body.htsprint #htsBox svg { width:8.5in !important; height:11in !important; }
 }
 
-/* the time line down the side, in olive green, from 1200 px wide (side.js; the owner, 12/28/2026: "Put it live"); under that, on a
-   tablet and a phone, the two bars at the foot */
+/* the time line down the side, in olive green, from 1200 px wide (side.js; put live at the owner's word, 12/28/2026); under
+   that, on a tablet and a phone, the two bars at the foot */
 #tl { display:none; }
 @media (min-width:1200px) and (min-height:480px) {
   main { margin-left:286px; grid-template-rows:minmax(0,1fr) auto; }
@@ -479,8 +479,8 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   #tl li.on button { background:#566347; box-shadow:inset 4px 0 #dfcb7c; }
 }
 @media (min-width:1200px) and (min-height:480px) and (pointer:coarse) { #tl button { min-height:40px; align-items:center; } }
-/* v137 (the owner, 12/28/2026: "I want the first one from this most recent batch.  The text for Play Pause, etc. is not
-   centered in the boxes.  Fix that as well."): the left bar's names and years and the buttons' words at the sizes of the Events
+/* v137 (the owner, 12/28/2026: the first design of that day's last batch, and the words of Play, Pause and the rest centred in
+   their boxes): the left bar's names and years and the buttons' words at the sizes of the Events
    list and its buttons; the words' capitals and the arrows stand in the middle of their boxes (measured on the drawn letters:
    the letter's own box hangs low, so the padding below lifts it; the indent makes up for the spacing after the last letter) */
 #controls button, #tell button { display:inline-flex; align-items:center; justify-content:center; line-height:1; padding-top:0; padding-bottom:1px; text-indent:.06em; }
