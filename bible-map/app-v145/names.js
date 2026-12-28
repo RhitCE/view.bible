@@ -60,7 +60,8 @@ export function ops(c, y) {
   const f = refs(), cz = c.w / c.cw, z = cz / f.z, s = cz / f.o, h = c.w * c.ch / c.cw, e = -.5, on = smooth(1.45, 1.6, s);
   const out = c.x - c.w / 2 < O.x + e || c.y - h / 2 < O.y + e || c.x + c.w / 2 > O.x + O.w - e || c.y + h / 2 > O.y + O.h - e;
   if (S.inActs(y)) { const near = cz < 2, l = near ? 1 - smooth(1.5, 1.9, z) : 0; return {t: 1, o: 0, m: 0, d: l, c: l, full: true, acts: true, near, k: Math.min(1, cz / 5.2)}; }
-  return {t: out ? 1 : on, o: smooth(2.6, 3, z) * (1 - on), m: smooth(1.5, 1.9, z) * (1 - smooth(2.6, 3, z)), d: 1 - smooth(1.5, 1.9, z), c: 1 - smooth(1.5, 1.9, z), full: on >= .5, k: 1, read: !out || 9.88 * 5 / cz >= 10};
+  const north = smooth(0, 130, FACE.m[1] - c.y), s1 = 1 - north;   // north of the nearer drawings (Haran, seen near): the overview's names, however near
+  return {t: out ? 1 : on, o: Math.max(smooth(2.6, 3, z), north) * (1 - on), m: smooth(1.5, 1.9, z) * (1 - smooth(2.6, 3, z)) * s1, d: (1 - smooth(1.5, 1.9, z)) * s1, c: (1 - smooth(1.5, 1.9, z)) * s1, full: on >= .5, k: 1, read: !out || 9.88 * 5 / cz >= 10};
 }
 const inO = (x, y) => x > O.x && x < O.x + O.w && y > O.y && y < O.y + O.h;
 const FACE = {d: [-1322.83, 566.93, 944.88, 1133.86], c: [0, 0, 755.91, 944.88], m: [-2078.74, -566.93, 3402.5, 3025]};
