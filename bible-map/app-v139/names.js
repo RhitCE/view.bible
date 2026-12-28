@@ -264,6 +264,19 @@ function anchor(F, want, y, op, named, out) {
   for (const L of tries) if (add(centredAt(F, P, block(L), offs, {n: 6, lines: wet ? {way: 6, jl: 4} : {way: 6, jl: 4, riv: 2}, test: s => wet ? F.wet(s, 3) > .999 && F.sameWater(F.scr(P[0], P[1]), [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]) : F.wet(s) < .05}))) return;
 }
 
+// ---- the cities a view always has by name (names.json, cities; the owner, 12/28/2026: "Please show those four cities on the map"):
+// each from the year Scripture gives it, beside its dot; by Israel's circle on a line, its letters outside; captions keep clear of it. A site under 70%: the open dot and its figure
+function city(F, w, y, q, named, out) {
+  if (y < w.a || (w.b != null && y >= w.b) || named.has(w.pid) || named.has(norm(w.name))) return; const P = S.dotOf(w.pid), p = P && F.scr(P[0], P[1]); if (!p || !F.onMap(p, 8)) return;
+  const Z = sizes(), fs = Z.anchor * 1.08, L = [{runs: [{t: w.name, size: fs}], fs, lh: fs, halo: H.name}]; if (w.fig) L.push({runs: [{t: w.fig, size: Z.note}], fs: Z.note, lh: Z.note * 1.12, halo: H.note});
+  const B = blockOf(L), c = q.ring, R = c ? c.r : 0, dx = R ? p[0] - c.at[0] : 0, dy = R ? p[1] - c.at[1] : 0, by = R && Math.hypot(dx, dy) < R * 1.6, sx = dx > 3 ? 1 : -1, o = {lines: {way: 4, riv: 2}, cross: ["way"]};
+  const dirs = dy > 3 ? [[-1, 1], [1, 1], [1, -1], [-1, -1]] : [[sx, -1], [-sx, -1], [sx, 1], [-sx, 1]], lengths = by ? [28, 42, 56, 72, 86, 104, 122] : [20, 28, 42, 56];
+  const G = by ? F.copy() : F; if (by) { G.dots = G.dots.filter(d => Math.hypot(d[0] - c.at[0], d[1] - c.at[1]) > 1 || d[2] < R - 1); o.out = b => Math.hypot(Math.max(b[0] - c.at[0], 0, c.at[0] - b[2]), Math.max(b[1] - c.at[1], 0, c.at[1] - b[3])) < R * 1.56; }   // (its line may cross the circle)
+  const r = F.keep("c:" + w.pid, w.name, {lines: {way: 2}}) || (!by && beside(F, P, B, {...o, sides: [[1, 0], [-1, 0], [0, -1], [0, 1]]})) || onLeader(G, P, B, {...o, dirs, lengths, wet: false, dry: true}) || onLeader(G, P, B, {...o, dirs, lengths, angles: [45, 60, 30, 75], lines: {way: 3}}); if (!r) return;
+  Object.assign(r, {kind: "anchor", key: "c:" + w.pid, pid: w.pid, name: w.name, fig: w.fig || "", lab: {id: w.id, pid: w.pid, text: w.name, win: "d"}, src: w.name, mark: w.fig ? {r: DOT, fill: "#efe1c2", stroke: "#3a2c1c", sw: 1} : {r: DOT, fill: INK}, dot: p});
+  out.push(r); F.add(r.b, r.segs, {key: r.key, hard: true}); F.dot(p, DOT, true); named.add(w.pid); named.add(norm(w.name));
+}
+
 // ---- the Base Map's own lettering: each name where the map sets it, else beside its dot or on a short leader
 function labText(L, y) {                                     // the parts' words in a year (the lake by the Gospels' name from 3944)
   const want = L.pid && S.placeName(L.pid, null, y); if (!want) return L.parts.map(p => p.t); const w = want.split(" "), main = L.parts.filter(p => !/^\s*\(/.test(p.t) && !p.fig); let n = 0;
@@ -331,6 +344,7 @@ export function* solve(q) {                                  // q: {y, cam, view
   if (!off) for (const w0 of q.wake || []) { if (drawn.has(w0.pid)) continue; const w = near && w0.fig ? {...w0, fig: ""} : w0, lab = labs.filter(l => l.L.pid && l.L.pid === w.pid); if (lab.length && !named.has(w.pid)) { yield* letter(lab); if (named.has(w.pid)) continue; }   // the map's own lettering of a stop before the journey's
     if (named.has(w.pid)) continue; if (!w.must && !w.bold) { faint.push(w); continue; } wakeName(w); yield; }
   if (!off && q.camp && ![...q.areas].some(([sk, a]) => a.facts.some(f => [S.SHAPES[sk].name, ...peopleNames(f)].some(n => norm(n) === norm(q.camp.who))))) { const r = F.keep("camp:" + q.camp.who, null, {lines: {way: 2}}); if (r) { out.push(r); F.add(r.b, r.segs, hard(r)); named.add(norm(q.camp.who)); } else camp(F, q.camp, out, named); yield; }
+  if (!off && !every && !only) for (const w of (S.T.names.cities || {})[q.view] || []) { city(F, w, y, q, named, out); yield; }
   const keep = (every ? [] : KEEP[q.view] || []).filter(w => !only || only.places.has(norm(w))), isTown = w => LAB.some(l => l.kind === "settlement" && norm(l.text) === norm(w)); if (!off) for (const w of keep) if (!isTown(w)) { anchor(F, w, y, op, named, out); yield; }
   if (!off && q.tribes) for (const a of q.tribes) { const t = S.TRIBE[a.tribe], fs = sizes().tribe, k0 = F.keep("t:" + a.tribe, null, {}), B = blockOf([{runs: [{t: (t.name || a.tribe).replace(/^Half-tribe of | \(.*\)$/g, "").toUpperCase(), size: fs, i: true, sp: fs * .18, c: "#2c426a"}], fs, lh: fs, caps: true, halo: H.land}]), r = k0 || centredAt(F, [a.lx, a.ly], B, STEP, {n: 5, d: 0, lines: {riv: 1, way: 2}}) || centredAt(F, [a.lx, a.ly], B, STEP, {n: 4, d: -1, lines: {way: 1}}) || centredAt(F, [a.lx, a.ly], B, WIDE, {n: 4, d: -1, lines: {}}); if (r) { r.kind = "tribe"; r.key = "t:" + a.tribe; r.name = S.titled(t.name || a.tribe); out.push(r); F.add(r.b, [], soft(r)); named.add(norm(t.name || a.tribe)); } yield; }
   const lands = [...q.areas].map(([sk, a]) => [sk, a.facts, S.SHAPES[sk]]).filter(a => a[2]).sort((p, r) => turnOf(p) - turnOf(r) || (p[2].lpw || 0) - (r[2].lpw || 0)), fr = S.fresh(y); F.order = rankOf(); F.lands = lands.map(([sk, facts, s]) => ({sk, s, facts, i: F.order.get(sk)}));

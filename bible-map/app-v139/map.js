@@ -3,7 +3,7 @@
 import {Map as Engine, setWorkerUrl, setMaxParallelImageRequests} from "../../lib/maplibre-gl.mjs";
 import {Overlay} from "./overlay.js";
 
-const at = p => new URL(p, import.meta.url).href;
+const at = p => new URL(p, import.meta.url).href, ver = (import.meta.url.match(/\/app-(v\d+)\//) || [])[1];
 setWorkerUrl(at("../../lib/maplibre-gl-worker.mjs")); setMaxParallelImageRequests(24);
 
 export const SHEET = {x: -19712, y: -14336, side: 32768};    // the flat sheet the whole map lies on, in map px
@@ -27,7 +27,7 @@ export function start(node, story) {
     src["g_" + k] = {type: "raster", tiles: [at("../../img/ground/") + k + "/{z}/{x}/{y}.webp"], tileSize: tileSize(), minzoom: Z[k][0], maxzoom: Z[k][1], bounds: [a[0], a[1], b[0], b[1]]};
     lay.push({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 1, "raster-resampling": "linear"}});
   }
-  src.borders = {type: "geojson", data: at("../../story/borders.json"), promoteId: "sk", tolerance: .25, buffer: 32, maxzoom: 10};
+  src.borders = {type: "geojson", data: at("../../story/borders.json") + (ver ? "?" + ver : ""), promoteId: "sk", tolerance: .25, buffer: 32, maxzoom: 10};
   const line = (id, w, c, o, extra) => ({id, type: "line", source: "borders", layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": c, "line-width": w, "line-opacity": o, ...extra}});
   lay.push({id: "areas", type: "background", paint: {"background-opacity": 0}},
     line("chosen", 5, "#000000", ["case", ["boolean", ["feature-state", "chosen"], false], .45, 0], {"line-blur": 3}),
@@ -151,7 +151,7 @@ export const blankSeen = c => { const h = c.w * cam.ch / cam.cw; return c.x - c.
 export function needShape(sk) {
   if (shapes.has(sk)) return; const s = areaInfo[sk]; if (!s) return; const all = Object.keys(areaInfo), over = all.slice(all.indexOf(sk) + 1).find(k => shapes.has(k)); shapes.set(sk, true);   // each in its own place among the others, whenever it comes
   const [x, y, w, h] = s.img, id = "a_" + sk;
-  engine.addSource(id, {type: "image", url: at("../../img/areas/") + sk + ".webp", coordinates: [lngLat(x, y), lngLat(x + w, y), lngLat(x + w, y + h), lngLat(x, y + h)]});
+  engine.addSource(id, {type: "image", url: at("../../img/areas/") + sk + ".webp" + (s.v ? "?" + s.v : ""), coordinates: [lngLat(x, y), lngLat(x + w, y), lngLat(x + w, y + h), lngLat(x, y + h)]});
   engine.addLayer({id, type: "raster", source: id, paint: {"raster-fade-duration": 0, "raster-opacity": strengths.get(sk) || 0}}, over ? "a_" + over : "areas");
 }
 export function setShape(sk, o) {
