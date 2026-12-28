@@ -129,7 +129,8 @@ html.still *, html.still *::before, html.still *::after { transition: none !impo
 /* the page's heading names the page (decision D072, 11/29/2026), for screen readers and search engines; the name in the corner keeps its look */
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 /* the site's set of links (D072): People and Places say "A to Z" where the row has room */
-@media (max-width: 1180px) { .ctrl .az { display: none; } }
+@media (max-width: 1640px) { .ctrl .az { display: none; } } .ctrl a { white-space: nowrap; }
+@media (max-width: 1180px) { .ctrl .ct { display: none; } }   /* Contact: no room for it in this row under 1180 px */
 .nojs { position: absolute; z-index: 6; top: 150px; left: 28px; right: 28px; max-width: 680px; font-size: 17px; line-height: 1.55; background: var(--bg); }
 .nojs li { margin: 6px 0; }
 .sc { font-family: var(--sans); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
@@ -432,7 +433,7 @@ body.nmarkoff .mark { visibility: hidden; }  /* a desktop screen too narrow for 
   <nav class="ctrl">
     <button id="theme">Light</button>
     <span class="div"></span>
-    <a href="../people/">People<span class="az"> A to Z</span></a><a href="../places/">Places<span class="az"> A to Z</span></a><a href="../library/">Library</a><a href="../about/">About</a><span class="hitwrap"><a href="../sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><a class="maplink-slim" href="../bible-map/"><span class="arr" aria-hidden="true">→</span><span class="w">Bible Map</span></a>
+    <a href="../people/">People<span class="az"> A to Z</span></a><a href="../places/">Places<span class="az"> A to Z</span></a><a href="../library/">Library</a><a href="../about/">About</a><a class="ct" href="../contact/">Contact</a><span class="hitwrap"><a href="../sources/">Sources</a><span class="hits" id="hits" aria-hidden="true"></span></span><a class="maplink-slim" href="../bible-map/"><span class="arr" aria-hidden="true">→</span><span class="w">Bible Map</span></a>
   </nav>
   <a class="maplink" href="../bible-map/"><span class="arr" aria-hidden="true">→</span><span class="w"><b>Bible Map:</b> Who Lived Where, from Adam to the Gospels</span></a>
 </header>
