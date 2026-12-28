@@ -57,6 +57,7 @@ html[data-theme="dark"] { --bg: #141414; --surface: #1b1b1b; --ink: #e2e2e2; --i
   --rule: #393939; --label: #a4b6ca; --gold: #c9a44a; --mat: #262626; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; min-height: 100dvh; }
 img { max-width: 100%; }
 a { color: var(--ink); text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
 a:hover { color: var(--gold); text-decoration-color: var(--gold); }
@@ -84,7 +85,7 @@ blockquote { margin: 12px 0 0; padding: 2px 0 2px 18px; border-left: 2px solid v
 .mat { display: block; padding: 10px; background: var(--mat); border: 1px solid var(--hair); }
 .crumb { font-family: var(--sans); font-size: 12px; color: var(--ink-3); }
 .crumb a { color: var(--ink-3); text-decoration: none; } .crumb a:hover { color: var(--gold); }
-.foot { border-top: 1px solid var(--rule); margin-top: 72px; padding: 18px 28px 30px; font-family: var(--sans); font-size: 12.5px; color: var(--ink-3);
+.foot { position: sticky; top: 100vh; border-top: 1px solid var(--rule); margin-top: 72px; padding: 18px 28px 30px; font-family: var(--sans); font-size: 12.5px; color: var(--ink-3);
   display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .foot a { color: var(--ink-3); } .foot a:hover { color: var(--gold); }
 table { border-collapse: collapse; }
@@ -100,8 +101,8 @@ table { border-collapse: collapse; }
 main { max-width: 600px; margin: 0 auto; padding: 36px 16px 0; }
 h1 { font-size: 21px; line-height: 27px; font-weight: 500; margin: 0 0 4px; }
 form { display: grid; gap: 14px; margin-top: 18px; position: relative; }
-label { display: grid; gap: 5px; font-family: var(--sans); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-input, textarea { font: 14px/1.5 var(--serif); letter-spacing: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 0; padding: 7px 10px; width: 100%; }
+label { display: grid; gap: 5px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+input, textarea { font: 14px/1.5 var(--serif); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 0; padding: 7px 10px; width: 100%; }
 @media (pointer: coarse) { input, textarea { font-size: 16px; } }
 textarea { height: 150px; resize: vertical; }
 input:focus-visible, textarea:focus-visible { outline: 1px solid var(--gold); border-color: var(--gold); }
