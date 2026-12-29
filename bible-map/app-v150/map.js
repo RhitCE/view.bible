@@ -33,7 +33,7 @@ export function start(node, story) {
     line("chosen", 5, "#000000", ["case", ["boolean", ["feature-state", "chosen"], false], .45, 0], {"line-blur": 3}),
     line("pulse2", 7, ["get", "c"], ["*", .22, ["number", ["feature-state", "p"], 0]]), line("pulse1", 2.4, ["get", "c"], ["*", .7, ["number", ["feature-state", "p"], 0]]),
     line("borders", 1.3, ["get", "c"], ["*", .9, ["number", ["feature-state", "o"], 0]]),
-    {id: "delta-rivers", type: "line", source: "deltarivers", minzoom: 3.6, layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#72939b", "line-width": ["get", "w"], "line-opacity": ["interpolate", ["linear"], ["zoom"], 3.6, 0, 4.6, .78]}},   // the Delta's branches, sharp over the yellow; not from far off
+    {id: "delta-rivers", type: "line", source: "deltarivers", layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#72939b", "line-width": ["get", "w"], "line-opacity": .78}},   // the Delta's branches, sharp over the yellow
     {id: "cover", type: "raster", source: "cover", paint: {"raster-fade-duration": 0, "raster-opacity": 0}});
   src.deltarivers = {type: "geojson", data: at("../../story/delta-rivers.json") + (ver ? "?" + ver : ""), tolerance: .2, maxzoom: 12};
   src.cover = coverSource();
