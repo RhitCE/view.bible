@@ -457,7 +457,7 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
 /* the time line down the side, in olive green, from 1200 px wide (side.js; put live at the owner's word, 12/28/2026); under
    that, on a tablet and a phone, the two bars at the foot */
 #tl { display:none; }
-@media (min-width:1200px) and (min-height:480px) {
+@media (min-width:1200px) and (min-height:480px), (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
   main { margin-left:286px; grid-template-rows:minmax(0,1fr) auto; }
   #mapbox, #deck { grid-column:1; } #col { grid-column:2; grid-row:1 / span 2; }
   #settings .words { display:none; }   /* (the three ways stand in the panel, always in sight there) */
@@ -478,7 +478,8 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   #tl li button { font-size:14.5px; padding:5px 16px 5px 32px; }
   #tl li.on button { background:#566347; box-shadow:inset 4px 0 #dfcb7c; }
 }
-@media (min-width:1200px) and (min-height:480px) and (pointer:coarse) { #tl button { min-height:40px; align-items:center; } }
+@media (min-width:1200px) and (min-height:480px) and (pointer:coarse), (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {   /* under a finger: as tall as lets the whole line be seen, its longest part open */
+  #tl .c > button, #tl li button { min-height:40px; min-height:clamp(26px, calc((100dvh - 98px) / 19), 40px); align-items:center; padding-top:2px; padding-bottom:2px; } }
 /* v137 (the owner, 12/28/2026: the first design of that day's last batch, and the words of Play, Pause and the rest centred in
    their boxes): the left bar's names and years and the buttons' words at the sizes of the Events
    list and its buttons; the words' capitals and the arrows stand in the middle of their boxes (measured on the drawn letters:
@@ -487,9 +488,16 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
 #controls #back, #controls #next { padding-bottom:5px; } #controls .speedbox button { padding-top:0; padding-bottom:4px; }
 #speedchip { position:relative; top:-.5px; }
 @media (max-width:1199px) { #tell button { text-indent:.02em; padding-bottom:0; } }
-@media (min-width:1200px) {
+@media (min-width:1200px), (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
   #tl .c > button, #tl li button { font-size:13px; } #tl .y { font-size:11.5px; }
   #controls button, #controls #back, #controls #next, #speedchip, #tell button { font-size:11px; }
   #controls #play, #tell button { padding-bottom:1.5px; } #controls #back, #controls #next, #controls .speedbox button { padding-bottom:5px; }
   #controls #play { min-width:55px; } #speedchip { top:-1px; }
+}
+/* an iPad on its side under 1200 px wide: the same page, its two sides narrower (the owner, 12/29/2026) */
+@media (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
+  main, main.folded { margin-left:256px; grid-template-columns:minmax(0,1fr) 320px; }
+  footer.time { width:256px; }
+  #fold { display:none; } #col { padding-top:10px; }
+  #tl h2 { margin:0 12px 6px 14px; } #tl .c > button { padding-left:14px; padding-right:12px; } #tl li button { padding-left:22px; padding-right:12px; } #tl .y { margin-left:4px; }
 }

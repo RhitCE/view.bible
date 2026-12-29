@@ -84,7 +84,7 @@ document.addEventListener("keydown", e => {
 // ---- the page's layout: the lists' panel on a tablet, a sheet on a phone. Back, Play, Next and the speed in the middle under the map
 // (the owner, 12/28/2026), and in their old place in the panel the three ways of telling; where the time line runs along the
 // bottom, in the middle of the bar over it
-const col = $("col"), bar = $("bar"), deck = $("deck"), under = matchMedia("(min-width:1200px) and (min-height:480px)"), controls = $("controls"), efBox = document.querySelector("#col .evh span"), SHEET = [72, .5, .9]; let sheet = 0, size = "", laid = false;
+const col = $("col"), bar = $("bar"), deck = $("deck"), under = matchMedia(P.SIDE), controls = $("controls"), efBox = document.querySelector("#col .evh span"), SHEET = [72, .5, .9]; let sheet = 0, size = "", laid = false;
 function place() { const to = under.matches ? deck : bar, set = P.phone() || (to === bar && folded()) ? bar : efBox; if (controls.parentNode !== to) to.prepend(controls); if (setBtn.parentNode !== set) set.append(setBtn); if (!panel.hidden) placeSettings(); }
 export function layout(first) {
   place(); const ph = P.phone(); document.body.classList.toggle("sheet", ph); if (ph) { const d = document.querySelector("footer.time").getBoundingClientRect().height, h = SHEET[sheet]; col.style.height = (h > 1 ? h : Math.round((innerHeight - d) * h)) + "px"; col.style.bottom = d + "px"; $("grab").setAttribute("aria-label", ["Show the lists", "Show more", "Show less"][sheet]); } else col.style.height = col.style.bottom = "";

@@ -6,7 +6,8 @@ import {cam, choose, setPulse} from "./map.js";
 import {CARD, markSvg} from "./notes.js";
 export const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 export const on = {year: null, blink: null, recall: null, inView: () => true, rate: () => 1, still: () => false, dragging: () => false, playing: () => false};   // told by the other parts
-const G = window.gsap, wide = q => matchMedia(q).matches; export const phone = () => wide("(max-width:839px)"), laptop = () => wide("(min-width:1200px)");
+const G = window.gsap, wide = q => matchMedia(q).matches; export const phone = () => wide("(max-width:839px)"), PAD = "(min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px)",   // an iPad on its side, laid out as a computer's window is; never a phone
+  SIDE = "(min-width:1200px) and (min-height:480px), " + PAD, laptop = () => wide("(min-width:1200px), " + PAD);
 
 // ---- the year, and the ages of the family the map follows
 let Y = 2008, EX = 2008, yearH = 24, followed = null; const NAMED = 2107, held = new Map(), sizes = new Map();

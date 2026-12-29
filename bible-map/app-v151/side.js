@@ -1,10 +1,10 @@
-// side.js: the time line down the page's left side, from 1200 px wide: twelve parts of the story, each with its first year; the
+// side.js: the time line down the page's left side, from 1200 px wide and on an iPad on its side: twelve parts of the story, each with its first year; the
 // part the map is in stands open with its events, the one it is at marked. A click sets the map at that year. Under that width
 // the two bars at the foot serve in its place (map.css shows the one or the other).
 import * as S from "./story.js";
 import * as T from "./score.js";
-import {esc} from "./panels.js";
-const nav = document.getElementById("tl"), foot = document.querySelector("footer.time"), wide = matchMedia("(min-width:1200px) and (min-height:480px)"), whole = y => Math.floor(y + 1e-6);
+import {esc, SIDE} from "./panels.js";
+const nav = document.getElementById("tl"), foot = document.querySelector("footer.time"), wide = matchMedia(SIDE), whole = y => Math.floor(y + 1e-6);
 let parts = [], all = [], drawn = [], was = null;
 // a part's line: an event of the map, by its title's first words, shown in other words where they are given; or a year with its own words
 const ev = (t, w) => { const e = S.EV.find(x => x.t === t) || S.EV.find(x => x.t.startsWith(t)); if (!e) { console.error("side.js: no event " + t); return null; } return {y: S.evAt(e), w: w || e.t}; }, at = (y, w, ref) => ({y, w, ref});
