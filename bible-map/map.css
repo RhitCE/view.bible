@@ -496,8 +496,8 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
 }
 /* an iPad on its side under 1200 px wide: the same page, its two sides narrower (the owner, 12/29/2026) */
 @media (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
-  main, main.folded { margin-left:256px; grid-template-columns:minmax(0,1fr) 320px; }
-  footer.time { width:256px; }
+  main, main.folded { margin-left:266px; grid-template-columns:minmax(0,1fr) 320px; }
+  footer.time { width:266px; }
   #fold { display:none; } #col { padding-top:10px; }
   #tl h2 { margin:0 12px 6px 14px; } #tl .c > button { padding-left:14px; padding-right:12px; } #tl li button { padding-left:22px; padding-right:12px; } #tl .y { margin-left:4px; }
 }
