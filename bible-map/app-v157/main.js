@@ -15,5 +15,5 @@ M.overlay.add("marks", {kind: "tris", canvas: peak, each: cb => N.drawDots([...T
 ui.on.inView = e => e.px ? inRect(e.px) : !!e.on || !!e.nosite; const inRect = p => { const r = S.VIEW(T.here.view).rect; return p[0] >= r[0] && p[0] <= r[0] + r[2] && p[1] >= r[1] && p[1] <= r[1] + r[3]; };
 W.start(hash); const y = hash.y != null && Number.isFinite(+hash.y) ? Math.min(S.MAX, Math.max(S.MIN, +hash.y)) : null, later = [];
 T.opening(y ?? S.K[0].a, y != null); C.start(); if (y != null) { T.here.wide = false; T.jump(y, [1, 1, 0]); }
-for (const [f, ok] of [["battles", true], ["pick", true], ["hts", true], ["startbox", true]]) later.push(import(`./${f}.js`).then(m => m.start && m.start({hash, y})).catch(e => { if (ok) console.error(f, e); }));
+for (const [f, ok] of [["battles", true], ["pick", true], ["hand", true], ["hts", true], ["startbox", true]]) later.push(import(`./${f}.js`).then(m => m.start && m.start({hash, y})).catch(e => { if (ok) console.error(f, e); }));
 C.later(() => ui.keyOff(T.calm), 5000); await Promise.all(later); await M.settled(); if (T.here.wide) T.early(T.here.y); window.__ready = {ms: Math.round(performance.now() - T0)}; window.__app = {S, M, N, C, T, ui, W};

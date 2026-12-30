@@ -13,7 +13,7 @@ const RECT = {t: [-13417.32, -5102.36, 20409.4, 14362.2], o: [-2078.74, -2078.74
 const Z = {t: [0, 5], o: [2, 6], m: [3, 7], n: [4, 8]};
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export const cam = {x: 0, y: 0, w: 1000, cw: 1000, ch: 700, moving: false};   // the middle and the width of what is seen, map px; the map's box, css px
+export const cam = {x: 0, y: 0, w: 1000, cw: 1000, ch: 700, moving: false, free: 0, big: 1};   // the middle and the width of what is seen, map px; the map's box, css px; free: 1 while the reader has the map (hand.js), 0 while the story has; big: how many times their own size the letters and marks are drawn (on a phone, as the reader comes nearer)
 export const overlay = new Overlay(cam);
 let engine = null, views = null, el = null, peek = 0, ready = null;
 const shapes = new Map(), strengths = new Map();             // the areas: their pictures put up as they are first needed
@@ -52,7 +52,7 @@ export function measure() {
   const r = el.parentElement.getBoundingClientRect(), d = devicePixelRatio;
   const l = Math.ceil(r.left * d - .01) / d - r.left, t = Math.ceil(r.top * d - .01) / d - r.top;      // the picture's dots on the screen's dots
   Object.assign(el.style, {left: l + "px", top: t + "px", right: "auto", bottom: "auto", width: Math.max(50, Math.floor(r.width - l)) + "px", height: Math.max(50, Math.floor(r.height - t)) + "px"});
-  cam.cw = Math.max(50, el.clientWidth); cam.ch = Math.max(50, el.clientHeight);
+  const cw = Math.max(50, el.clientWidth); if (cam.free) cam.w *= cw / cam.cw; cam.cw = cw; cam.ch = Math.max(50, el.clientHeight);   // (the reader's own view keeps its scale in a box of another size)
 }
 export function resize(sheetPeek) {
   peek = sheetPeek || 0; measure(); if (!engine) return;
@@ -61,7 +61,8 @@ export function resize(sheetPeek) {
 }
 export const setPeek = p => { peek = p; };
 export const getPeek = () => peek;
-export const scale = () => cam.cw / cam.w;                   // css px to a map px
+export const scale = () => cam.cw / (cam.w * cam.big);       // css px to a map px, by the letters' own size
+export const shrunk = () => window.PHONE_DESK ? Math.max(1, Math.min(2.6, innerWidth / (innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)))) : 1;   // how many times the page is made smaller to fit a phone
 export const toScreen = (x, y, c = cam) => [(x - c.x) * cam.cw / c.w + cam.cw / 2, (y - c.y) * cam.cw / c.w + cam.ch / 2];
 export const toMap = (sx, sy, c = cam) => [(sx - cam.cw / 2) * c.w / cam.cw + c.x, (sy - cam.ch / 2) * c.w / cam.cw + c.y];
 
@@ -103,6 +104,17 @@ export function fit(r) {                                     // the camera that 
   const keep = (c, half, lo, len) => len >= 2 * half ? Math.min(Math.max(c, lo + half), lo + len - half) : c, T = within && h > V[3] + 1 ? World : O, U = within && w > V[2] + 1 ? World : O, z = w / cw, my = r[1] + r[3] / 2;
   return {x: keep(r[0] + r[2] / 2, w / 2, U[0], U[2]), y: h <= T[3] ? keep(my + peek / 2 * z, h / 2, T[1], T[3]) : keep(my, (h - peek * z) / 2 - .01, T[1], T[3]) + peek / 2 * z, w};   // (what the lists' sheet covers may lie past the ground)
 }
+// the reader's own camera: always on the ground, no wider than the whole map, no nearer than twice what its ground is drawn for; past the edge of a finer drawing that limit eases out to the next one's
+const FINE = {t: .5, o: 1, m: 2, n: 4}, EASE = 240;          // each drawing's dots to a map px; map px
+function nearest(x, y) {
+  const at = k => devicePixelRatio / shrunk() * cam.cw / (2 * FINE[k]); let w = at("t");
+  for (const k of ["o", "m", "n"]) { const R = RECT[k], d = Math.hypot(Math.max(R[0] - x, 0, x - R[0] - R[2]), Math.max(R[1] - y, 0, y - R[1] - R[3])); if (d < EASE) w = at(k) * Math.pow(w / at(k), smooth(0, EASE, d)); }
+  return w;
+}
+export function keep(c, w0 = Infinity) {                     // w0: the width of the story's own view, never too near
+  const R = views.world.rect, w = Math.min(Math.max(c.w, Math.min(w0, nearest(c.x, c.y))), fit(Object.assign([...views.nations.rect], {inside: true})).w), z = w / cam.cw, h = cam.ch / 2 * z, on = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
+  return {x: on(c.x, R[0] + w / 2, R[0] + R[2] - w / 2), y: on(c.y, R[1] + h, R[1] + R[3] - h + peek * z), w};
+}
 const beyondSheet = c => { const R = views.world.rect, h = c.w * cam.ch / cam.cw, e = c.w / cam.cw; return c.x - c.w / 2 < R[0] - e || c.x + c.w / 2 > R[0] + R[2] + e || c.y - h / 2 < R[1] - e || c.y + h / 2 - peek * e > R[1] + R[3] + e; };
 export function flight(a, b) {                               // the way between two cameras; one that would pass over the sheet's edge goes straight, as the opening's way in does
   const f = arc(a, b); if (beyondSheet(a) || beyondSheet(b)) return f; for (let i = 1; i < 40; i++) if (beyondSheet(f(i / 40))) return straight(a, b); return f;
@@ -120,7 +132,7 @@ export function setCam(c) { cam.x = c.x; cam.y = c.y; cam.w = c.w; }
 let last = "", eased = false;
 export function draw() {                                     // one frame: the camera set, everything drawn at once
   if (!engine || !overlay.gl) return;
-  if (cam.moving !== eased) { eased = cam.moving; setMaxParallelImageRequests(eased ? 4 : 24); }   // while the map moves its ground comes in a few pieces at a time
+  if (cam.moving !== eased) { eased = cam.moving; setMaxParallelImageRequests(eased ? cam.free ? 8 : 4 : 24); }   // while the map moves its ground comes in a few pieces at a time
   const k = cam.x + " " + cam.y + " " + cam.w; if (k !== last) { last = k; engine.jumpTo({center: lngLat(cam.x, cam.y), zoom: zoomOf(cam.w / cam.cw)}); }
   engine.redraw();
 }
@@ -145,8 +157,8 @@ function coverSource() {
   g.scale(w / 2, h / 2); const f = g.createRadialGradient(1, 1, 0, 1, 1, 1); for (const [at, o] of [[0, 1], [.55, 1], [.72, .8], [1, 0]]) f.addColorStop(at, `rgba(244,236,218,${o})`); g.fillStyle = f; g.fillRect(0, 0, 2, 2);
   return {type: "image", url: c.toDataURL("image/png"), coordinates: [lngLat(x - rx, y - ry), lngLat(x + rx, y - ry), lngLat(x + rx, y + ry), lngLat(x - rx, y + ry)]};
 }
-export const cover = {o: 0, now: 0};
-export function setCover(o = cover.o) { cover.o = o; if (o === cover.now) return; cover.now = o; engine.setPaintProperty("cover", "raster-opacity", o, {validate: false}); }
+export const cover = {o: 0, hand: 0, now: 0};                // hand: laid there while the reader has the map
+export function setCover(o = cover.o) { cover.o = o; const v = Math.max(o, cover.hand); if (v === cover.now) return; cover.now = v; engine.setPaintProperty("cover", "raster-opacity", v, {validate: false}); }
 export const blankSeen = c => { const h = c.w * cam.ch / cam.cw; return c.x - c.w / 2 < BLANK[2] && c.x + c.w / 2 > BLANK[0] && c.y - h / 2 < BLANK[3] && c.y + h / 2 > BLANK[1]; };
 
 // ---- the peoples' areas: each its own soft picture and its border, its strength set by the clock

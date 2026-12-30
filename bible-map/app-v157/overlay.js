@@ -83,7 +83,7 @@ export class Overlay {
   picture(gl, o) { o.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.canvas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }
   render(gl) {
-    const cam = this.cam, dpr = gl.drawingBufferWidth / cam.cw, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, z = cam.w / cam.cw, k = dpr / z;
+    const cam = this.cam, big = cam.big, dpr = gl.drawingBufferWidth / cam.cw * big, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, z = cam.w / cam.cw * big, k = dpr / z;
     this.frames++; this.dpr = dpr;
     for (const t of this.drop.splice(0)) gl.deleteTexture(t);
     for (let n = 0; n < 8 && this.warm.length; n++) { const o = this.warm.shift(); if (!o.tex && !o.gone) this.picture(gl, o); }
@@ -92,10 +92,10 @@ export class Overlay {
     let circ = [];
     const flush = () => { if (!circ.length) return; const n = circ.length / 16; gl.useProgram(this.c.p); gl.uniform2f(this.c.u.u_view, W, H); gl.bindVertexArray(this.vaoC); gl.bindBuffer(gl.ARRAY_BUFFER, this.inst); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(circ), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); circ = []; };
     const one = o => {
-      const op = (o.o ?? 1) * (o.give ?? 1) * (o.group ? o.group.o : 1); if (op <= .003) return;
+      const op = (o.o ?? 1) * (o.give ?? 1) * (o.hush ?? 1) * (o.group ? o.group.o : 1); if (op <= .003) return;   // (hush: its strength while the reader has the map, apart from the story's own)
       if (o.kind === "circles") { o.each((x, y, r, f, s, sw, extra) => { circ.push(X(x), Y(y), r * dpr, (sw || 0) * dpr, ...(f || [0, 0, 0, 0]).map(v => v * op), ...(s || [0, 0, 0, 0]).map(v => v * op), ...(extra ? [extra[0] * dpr, extra[1] * dpr, extra[2] * dpr, 0] : [0, 0, 0, 0])); }); return; }
       if (o.kind === "circle") { const e = o.dash || o.glow ? [(o.glow || 0) * dpr, (o.dash ? o.dash[0] : 0) * dpr, (o.dash ? o.dash[1] : 0) * dpr, 0] : [0, 0, 0, 0];
-        const r = (o.mr != null ? Math.min(o.maxr ?? 1e9, Math.max(o.minr ?? 0, o.mr / z) + (o.more || 0)) : o.r) * (o.s ?? 1);   // (mr: a size on the map itself)
+        const r = (o.mr != null ? Math.min((o.maxr ?? 1e9) / Math.max(1e-6, 1 - cam.free), Math.max(o.minr ?? 0, o.mr / z) + (o.more || 0)) : o.r) * (o.s ?? 1);   // (mr: a size on the map itself)
         circ.push(X(o.x) + (o.dx || 0) * dpr, Y(o.y) + (o.dy || 0) * dpr, r * dpr, (o.sw || 0) * dpr, ...(o.fill || [0, 0, 0, 0]).map(v => v * op), ...(o.stroke || [0, 0, 0, 0]).map(v => v * op), ...e); return; }
       flush();
       if (o.kind === "line") return this.line(gl, o, op, X, Y, W, H, dpr, z);
@@ -104,9 +104,9 @@ export class Overlay {
       if (!o.canvas) return;                       // a sprite
       if (!o.tex) this.picture(gl, o);
       if (o.kind === "tris") { o.each((x, y, w, h, v) => this.quad(gl, o.tex, X(x) - w * dpr / 2, Y(y) - h * dpr / 2, w * dpr, h * dpr, v * op, W, H)); return; }
-      let sc = (o.scale ?? 1) * (cam.moving && o.z0 ? o.z0 / z : 1), x = X(o.x) + o.ox * dpr * sc, y = Y(o.y) + o.oy * dpr * sc; const w = o.canvas.width * sc, h = o.canvas.height * sc;
+      const g = o.hold ?? (cam.moving && o.z0 ? o.z0 / z : 1); let sc = (o.scale ?? 1) * (g > 1 ? 1 + (g - 1) * (1 - cam.free) : g), x = X(o.x) + o.ox * dpr * sc, y = Y(o.y) + o.oy * dpr * sc; const w = o.canvas.width * sc * big, h = o.canvas.height * sc * big;   // (in the reader's hand a name grows smaller with the map, never larger)
       if (x > W || y > H || x + w < 0 || y + h < 0) return;
-      if (!cam.moving && sc === 1 && !o.rot) { x = Math.round(x); y = Math.round(y); }
+      if (!cam.moving && sc === 1 && big === 1 && !o.rot) { x = Math.round(x); y = Math.round(y); }
       this.quad(gl, o.tex, x, y, w, h, op, W, H, o.rot, X(o.x), Y(o.y));
     };
     for (const name of ORDER) { for (const o of this.L[name]) one(o); flush(); }

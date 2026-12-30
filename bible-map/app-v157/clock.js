@@ -26,6 +26,10 @@ const safe = f => () => { try { f(); } catch (e) { console.error(e); } dirty = t
 export function run(gen, rest) { source = gen; done = !gen; ready = []; onRest = rest || null; clock.end = clock.t; clock.idle = !gen; }   // a story to tell from now on
 export function stop() { source = null; done = true; ready = []; onRest = null; clock.end = tail = clock.t; clock.idle = true; holds = []; open(); }        // everything under way let go where it stands
 export const pending = () => ready.length;
+export function finish() {                                   // all of it done at once, and the clock at rest (the reader takes the map while it flies to a year)
+  const f = onRest; onRest = null; while (!done) { let r; try { r = source.next(); } catch (e) { console.error(e); break; } if (r.done) break; if (r.value) ready.push(r.value); } done = true;
+  clock.end = Math.max(clock.end, clock.t); for (const b of ready.splice(0)) lay(b); clock.t = clock.end = Math.max(clock.end, tail) + 1; line.time(clock.t / 1000); clock.idle = true; if (f) f(); dirty = true;
+}
 function feed(ms, n = AHEAD) {                               // the steps to come made ready, a little in each frame
   const t0 = performance.now(); while (!done && ready.length < n) { let r; try { r = source.next(); } catch (e) { console.error(e); done = true; break; } if (r.done) { done = true; break; } if (r.value) ready.push(r.value); if (performance.now() - t0 > ms) break; }
 }

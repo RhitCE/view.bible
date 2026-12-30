@@ -85,7 +85,7 @@ const left = $("left"), topbox = $("topbox"), LEFTS = [...left.children], open =
 export const chosenId = () => selected;
 function placeLists() { const to = laptop() ? left : topbox; if (LEFTS[0].parentNode !== to) for (const n of LEFTS) to.appendChild(n); wrote = {}; if (st) lists(st); }
 const VERB = {dwelt: "dwelt in", held: "held", ruled: "ruled", border: "had", land: "lay in"}, says = f => f.relation === "dwelt" && /^(by|along|in|below|beyond|that) /.test(f.place) ? "dwelt" : VERB[f.relation] || "";
-export const swatch = f => (f.shape && f.shape.col) || "#8a8173", TRACK = "#1f4fa6", LAND = "#4a6eb0", tint = k => k.tint === "fathers" ? "#7d99cb" : TRACK;
+export const swatch = f => (f.shape && f.shape.col) || "#8a8173", TRACK = "#1f4fa6", LAND = "#607ead", tint = k => k.tint === "fathers" ? "#7d99cb" : LAND;
 const more = (k, name) => `<button type="button" class="more" data-k="${esc(k)}" aria-expanded="${open.has(k)}" aria-label="${open.has(k) ? "Less" : "More"} about ${esc(name)}">${open.has(k) ? "−" : "+"}</button>`, det = (k, h) => `<div class="det"${open.has(k) ? "" : " hidden"}>${h}</div>`;
 const line = (id, sw, name, k, h, dash) => `<div class="row${selected === id ? " sel" : ""}"${id ? ` data-id="${id}" tabindex="0" role="button"` : ""}><span class="sw${dash ? " dash" : ""}" style="${sw}"></span><div><div class="who">${esc(name)}${more(k, name)}</div>${det(k, h)}</div></div>`;
 const span = f => (f.stated || f.seg).map(([a, b]) => b === a ? `${Math.floor(a)}` : b === 3000 ? `${Math.floor(a)} on` : `${Math.floor(a)}–${Math.floor(b)}`).join("; "), when = t => `<div class="when">${t}</div>`;

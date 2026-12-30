@@ -7,7 +7,7 @@ import * as T from "./tracks.js";
 import * as O from "./notes.js";
 import * as C from "./clock.js";
 import {Beat, clock} from "./clock.js";
-import {cam, overlay, fit, flight, straight, toScreen, setShape, needShape, getPeek, refs, ahead, along, forget, settled, setPulse, setCam, cover as paper, setCover, blankSeen} from "./map.js";
+import {cam, overlay, fit, flight, straight, toScreen, setShape, needShape, getPeek, refs, ahead, along, forget, settled, setPulse, setCam, cover as paper, setCover, blankSeen, keep, shrunk} from "./map.js";
 import {rgba, pathAt, pathLength} from "./overlay.js";
 import {hit, segBox, segX} from "./field.js";
 import * as ui from "./panels.js";
@@ -65,7 +65,7 @@ function open(P) {                                           // a new step: the 
 function clear(P, b, ms = 260, at = 0) { for (const n of P.notes.concat(P.calls)) { n.out = P.T + at; b.hide(n.a, at, fade(ms)); P.over.push(n); } P.notes = []; P.calls = []; }
 function* put(P, b) {                                        // the step given to the clock
   const t0 = P.T, t1 = t0 + b.len; P.calls = P.calls.filter(c => { if (c.until >= t1) return true; c.out = Math.max(c.since + 300, c.until); b.hide(c.a, c.out - t0, fade(320)); P.over.push(c); return false; });
-  cover(P, b); P.T = t1; const h = {i: P.i, m: P.m, y: P.y, stop: P.stop, js: P.js, way: P.way, view: P.view, moving: P.moving, busy: P.busy, r: P.r, home: P.home, F: P.F, told: new Set(P.told), fight: P.scene && P.scene.W ? {id: P.scene.bt.id, k: P.scene.k, home: P.scene.home, cam: {...P.cam}, close: P.close} : P.fight}, f = b.mark; b.mark = () => { Object.assign(here, h); if (f) f(); }; yield b;
+  cover(P, b); P.T = t1; const h = {i: P.i, m: P.m, y: P.y, stop: P.stop, js: P.js, way: P.way, view: P.view, moving: P.moving, busy: P.busy, r: P.r, home: P.home, F: P.F, told: new Set(P.told), fight: P.scene && P.scene.W ? {id: P.scene.bt.id, k: P.scene.k, home: P.scene.home, cam: {...P.cam}, close: P.close} : P.fight}, f = b.mark; h.p = {...P, told: h.told}; b.mark = () => { Object.assign(here, h); if (f) f(); }; yield b;
 }
 const covers = (c, o) => (c.pid && o.pid === c.pid && c.kind === "call" && o.kind !== "stop" && o.kind !== "jname") || (o.boxes || [o.b]).some(b => hit(b, c.item.b, 1) || c.item.segs.some(s => segBox(s, b, 1))) || (/^(people|label|tribe|passed)$/.test(o.kind) && (o.segs || []).some(s => segBox(s, c.item.b, 1) || c.item.segs.some(t => segX(s, t))));   // (and a name of the map's own whose leader runs under it or across its leader)
 function cover(P, b) {                                       // the map's own names under a caption give way while it is up, and come back a moment after
@@ -113,7 +113,7 @@ const ringOf = P => { if (!T.standing(P)) return {ring: 0, at: [0, 0]}; const k 
 export function callUp(P, b, at, items, hold, o = {}) {      // the places' names called out; gives back the first, as it stands
   let first = null; if (N.set.mode === "off") return null;
   for (const it of items) { const key = "p:" + (it.pid || it.name), st = P.base.get(key), old = P.calls.find(c => c.key === key); if (st && (st.kind === "stop" || st.kind === "jname")) { first ||= st; continue; } if (old) { old.until = Math.max(old.until, P.T + at + hold); first ||= old.item; continue; }
-    const F = room(P), r = N.callOut(F, it, P.y, {...ringOf(P), hard: F.hard(), fits: o.fits, must: o.must}); if (!r) continue; const a = N.makeSprite(r); a.role = "call"; a.key = key; r.actor = a; b.show("labels", a, at, fade(NOTES)); P.calls.push({id: ++ids, kind: "call", key, item: r, a, pid: it.pid, since: P.T + at, until: P.T + at + hold}); first ||= r; }
+    const F = room(P), r = N.callOut(F, it, P.y, {...ringOf(P), hard: F.hard(), fits: o.fits, must: o.must}); if (!r) continue; const a = N.makeSprite(r); a.role = "call"; a.key = key; a.title = r.name; r.actor = a; b.show("labels", a, at, fade(NOTES)); P.calls.push({id: ++ids, kind: "call", key, item: r, a, pid: it.pid, since: P.T + at, until: P.T + at + hold}); first ||= r; }
   return first;
 }
 const undo = (b, a) => { b.ops = b.ops.filter(o => o[1] !== a && !(typeof o[1] === "function" && o[1].actor === a)); overlay.remove(a); };   // a caption planned in this step taken out of it again
@@ -278,14 +278,15 @@ function take(P, o = {}) {                                   // what is on the s
 }
 // every start goes this way: what is on the screen is taken over, the map comes to rest at a year, then what follows is told
 function begin(kind, y, o = {}, after = null) {
-  if (started && kind !== "start") started();   clearTimeout(dragT); dragT = 0; if (soon) soon.kill(); soon = null; const P = rest(y, o.m), b = take(P, o); if (o.i != null) P.i = o.i; for (const id of o.told || []) P.told.add(id);
-  const {v, r} = viewHere(y, P); const F = o.fight, stay = !!F && o.stay !== false && !!F.home && !here.wide && !cam.moving && same(F.cam, P.cam); let c = stay ? null : o.cam === undefined || here.wide || here.fight ? fit(r) : o.cam; P.fight = F ? {...F, stay} : null; here.fight = P.fight; if (stay) P.close = F.close;   /* in a battle the map stays where it is */ P.home = c || here.wide || stay ? null : here.home; if (o.direct && c) { setCam(c); P.cam = {x: c.x, y: c.y, w: c.w}; } if (c && same(P.cam, c)) c = null;
-  mode = kind; since = null; state.going = true; clock.on = true; const wide = here.wide, ms = wide ? [4000, 5000, 2] : o.ms || [700, 1500, 1]; Object.assign(here, {y, i: P.i, m: P.m, leg: c ? -9 : P.m, wide: false, busy: false, home: P.home});
+  if (started && kind !== "start") started();   clearTimeout(dragT); dragT = 0; if (soon) soon.kill(); soon = null; const R = leave(), P = rest(y, o.m), b = take(P, R ? {...o, remake: true} : o), oc = R && o.cam === null ? R.moving || R.sized ? undefined : R.cam : o.cam;   // (R: the reader had the map: its names are the story's again, placed afresh, and where it was to stay as it is, the story's own view is meant)
+  if (R && here.wide && paper.o > 0) b.to(paper, {o: 0, onUpdate: () => setCover()}, 0, 600); if (o.i != null) P.i = o.i; for (const id of o.told || []) P.told.add(id);
+  const {v, r} = viewHere(y, P); const F = o.fight, stay = !!F && o.stay !== false && !!F.home && !here.wide && !cam.moving && same(F.cam, P.cam); let c = stay ? null : oc === undefined || here.wide || here.fight ? fit(r) : oc; P.fight = F ? {...F, stay} : null; here.fight = P.fight; if (stay) P.close = F.close;   /* in a battle the map stays where it is */ P.home = (c && !(R && c === R.cam)) || here.wide || stay ? null : here.home; if (o.direct && c) { setCam(c); P.cam = {x: c.x, y: c.y, w: c.w}; } if (c && same(P.cam, c)) c = null;
+  mode = kind; since = null; state.going = true; clock.on = true; const wide = here.wide && !R, ms = wide ? [4000, 5000, 2] : o.ms || (here.wide ? FLY() : [700, 1500, 1]); Object.assign(here, {y, i: P.i, m: P.m, leg: c ? -9 : P.m, wide: false, busy: false, home: P.home, p: {...P, view: v, told: new Set(P.told)}});
   C.run((function* () { const m1 = P.m, b1 = yield* turn(P, {b, y, view: v, cam: c, ms, again: true, in: wide}); b1.call(legDone(m1), b1.land || 0); yield* put(P, b1); if (after) yield* after(P); })(), rested);
 }
 function rested() { const k = mode; mode = null; state.going = false; if (!state.playing) return settled().then(foresee); if (k !== "story") { resume(); if (k === "step" && under) since = {m: under.t.m, t: clock.t}; return; } const R = route.on; if (R) here.r = 0; stopPlay(); if (R && R.rr && romeEnd) romeEnd(); }
 function foresee() {                                         // at rest, while the words are read: the ground of the next step's way called for, so it is there when Next is pressed
-  const t = MAIN[here.m + 1]; if (!t || here.wide || route.on || state.going || state.playing) return; const P = rest(here.y, here.m), go = c => { if (c && !same(P.cam, c)) { along(flight(P.cam, c)); P.cam = c; } }, see = v => go(fit(S.viewRect(v))); P.cam = {x: cam.x, y: cam.y, w: cam.w};
+  const t = MAIN[here.m + 1]; if (!t || lent || here.wide || route.on || state.going || state.playing) return; const P = rest(here.y, here.m), go = c => { if (c && !same(P.cam, c)) { along(flight(P.cam, c)); P.cam = c; } }, see = v => go(fit(S.viewRect(v))); P.cam = {x: cam.x, y: cam.y, w: cam.w};
   if (t.t === "way") { const L = S.WY[t.j]; if (L.view !== P.view || !L.p.concat(L.q).every(s => held(P, s))) see(L.view); return; }
   if (t.t === "jmove") { const q = S.JS[t.j], v = S.jesusRest(t.j); if (q.view !== P.view || !held(P, q)) see(q.view); if (v !== q.view) see(v); return; }
   const k = S.K[t.j], a = P.stop === t.j - 1 && !P.gone && S.K[P.stop], pts = a ? [...T.routeOf(a, k), ...a.pts, ...k.pts] : [], out = !!a && a.id !== "K00" && !pts.every(p => on(P, p, 30)); if (out) go(wayWide(P, pts)); else if (a && a.id === "K00") go(fit(S.VIEW("haran").rect)); go(a ? landAt(P, k, out) : fit(S.stopRect(k)));
@@ -298,7 +299,7 @@ function resume() {                                          // the story taken 
   begin("story", here.y, {m: here.m, i: here.i, told: ui.told(), cam: null, fight: here.fight}, onward);
 }
 export function play(v) {
-  if (v && started) started();   if (soon) soon.kill(); soon = null; if (v === state.playing) return; state.playing = v; ui.playing(v); clock.on = v; if (v && !state.going) resume();   // held, it goes on from where it was; while a step is under way, when that is done
+  if (v && started) started();   if (soon) soon.kill(); soon = null; if (v === state.playing) return; state.playing = v; ui.playing(v); if (lent) { if (v && !lent.back) lent.redo && !here.wide ? lent.redo() : state.going ? goBack() : resume(); return; } clock.on = v; if (v && !state.going) resume();   // held, it goes on from where it was; while a step is under way, when that is done
 }
 export function jump(y, ms) { routeOff(); ui.clearRows(); begin("jump", y, {ms}); }   // the map at rest at a year: a link, a key
 export function hands() { routeOff(); stopPlay(); ui.clearRows(); if (soon) soon.kill(); soon = null; C.stop(); clock.on = true; state.going = false; mode = null; }   // the reader's hand on the time line
@@ -317,7 +318,7 @@ function standsAt(d) {                                       // where a press co
 const undrawn = () => { const a = state.going && mode === "step" && under && !under.late && !here.busy ? under.t : null; return a && a.t !== "stop" && here.leg === a.m - 1 ? a : null; };   // a step's leg still to come, its events being told first: Next again runs it at once; once it is being drawn, the one after: every press goes on
 function stepTo(t, d, due = false) {
   routeOff(); const from = here.wide ? -2 : here.leg, cur = MAIN[from], yr0 = Math.floor(here.y + 1e-9), next = d > 0 && from === t.m - 1 && (due || yr0 <= t.yr), back = d < 0 && t.t === "stop" && cur && cur.t === "stop" && from === t.m + 1 && here.y < S.END, p = MAIN[t.m - 1], n = MAIN[t.m + 1];
-  const late = next && due, same = next && !!cur && cur.yr === t.yr, keep = late || (same && t.t !== "jmove" && cur.t === t.t), astray = cam.moving && t.t !== "stop", told = keep || same ? ui.told() : []; if (!keep) ui.clearRows();   // the events of one year stay listed from stop to stop and from leg to leg, and none of them is told again
+  const late = next && due, same = next && !!cur && cur.yr === t.yr, keep = late || (same && t.t !== "jmove" && cur.t === t.t), astray = away() && t.t !== "stop", told = keep || same ? ui.told() : []; if (!keep) ui.clearRows();   // the events of one year stay listed from stop to stop and from leg to leg, and none of them is told again
   const low = late ? t.i : p ? p.i + 1 : 0, hi = n ? n.i : ACTS.length, after = t.t === "jmove" && t.j ? Math.max(S.JS[t.j - 1].a, next && !due ? here.y : 0) : -1, mine = a => { if (!a.e) return false; const y = S.evAt(a.e); return t.t === "jmove" ? y > after + 1e-9 && y <= t.y + 1e-9 : a.yr === t.yr && (t.t === "way" || (S.homeOf(a.e) === t.j && y <= t.y + 1e-9)); };
   under = null; const end = function* (P) { P.i = t.i + 1; if (P.home) yield* homeward(P); yield* gate(P); const b = new Beat(1), on = state.playing; if (on) b.call(() => { mode = "story"; since = {m: t.m, t: clock.t}; under = null; }); yield* put(P, b); if (on) { P.goes = true; yield* story(P); } }, all = function* (P) { if (t.t === "stop") { P.i = low - 1; const b = open(P); own(P, b, t.j, 0); yield* put(P, b); } P.i = low; yield* story(P, hi, mine); yield* end(P); };   // (a stop's own events first)
   const go = {t, low, hi, mine, end, late}; if (next) { begin("step", here.y, {m: from, told, cam: null}, function* (P) { P.astray = astray; P.i = low; yield* story(P, t.i, mine); P.i = t.i; yield* act(P, t); P.i = t.i + 1; yield* story(P, hi, mine); yield* end(P); }); under = go; return; }
@@ -334,20 +335,74 @@ export function move(d) {                                    // the moves of Jes
   const u = state.going && mode === "step" && under ? under.t : null, y = u ? u.y : here.y, N = S.JS.length; if (S.inActs(y) && d > 0) return; const i = here.wide ? -1 : S.inActs(y) ? N : u ? u.t === "jmove" ? u.j : -1 : S.fresh(y) ? here.js : -1, j = d > 0 ? i + 1 : i < 0 ? 0 : i - 1; if (j < 0 || j >= N) return; stepTo(MAIN.find(a => a.t === "jmove" && a.j === j), d);
 }
 // the same place seen again: after a setting, a new size of the window, or the key's fading
-export function again(o = {}) {
+const held_on = (f, more) => { if (lent.redo !== afresh) lent.redo = f; Object.assign(lent, more); place(true); };   // while the reader has the map only its names are placed anew, and the story's own view when it goes on
+export const again = o => lent ? held_on(() => redo(o)) : redo(o);
+function redo(o = {}) {
   if (here.wide) return; const on = state.playing, w = state.going && mode === "step" && under;
-  if (w) return begin("step", w.y ?? here.y, {m: here.m, told: [...(here.told || [])], cam: cam.moving || here.busy ? undefined : null, remake: true, fight: here.fight, ...o}, function* (P) { const f = P.fight; P.fight = null; if (f && BATTLES) yield* BATTLES.again(P, f, kit); if (P.m < w.t.m) { P.i = w.low; yield* story(P, w.t.i, w.mine); P.i = w.t.i; yield* act(P, w.t); } P.i = w.low; yield* story(P, w.hi, w.mine); yield* w.end(P); });   // a step under way goes on
-  begin(on ? "story" : "jump", here.y, {m: here.m, i: here.i, told: [...(here.told || [])], cam: cam.moving || here.busy ? undefined : null, remake: true, fight: here.fight, ...o}, on ? onward : null); }
-export const refit = () => here.wide ? setCam(fit(S.viewRect("nations"))) : again({cam: undefined, direct: true, stay: false});
-export function anew() { ui.clearRows(); if (here.wide) return; const on = state.playing; begin(on ? "story" : "jump", here.y, {m: here.m, cam: null}, on ? onward : null); }
-export const calm = () => { if (!state.going) again({remake: false}); };   // the key gone: its place free for names
+  if (w) return begin("step", w.y ?? here.y, {m: here.m, told: [...(here.told || [])], cam: away() || here.busy ? undefined : null, remake: true, fight: here.fight, ...o}, function* (P) { const f = P.fight; P.fight = null; if (f && BATTLES) yield* BATTLES.again(P, f, kit); if (P.m < w.t.m) { P.i = w.low; yield* story(P, w.t.i, w.mine); P.i = w.t.i; yield* act(P, w.t); } P.i = w.low; yield* story(P, w.hi, w.mine); yield* w.end(P); });   // a step under way goes on
+  begin(on ? "story" : "jump", here.y, {m: here.m, i: here.i, told: [...(here.told || [])], cam: away() || here.busy ? undefined : null, remake: true, fight: here.fight, ...o}, on ? onward : null); }
+export const refit = () => lent ? held_on(() => redo({cam: undefined, stay: false}), {sized: true}) : here.wide ? setCam(fit(S.viewRect("nations"))) : again({cam: undefined, direct: true, stay: false});
+export function anew() { ui.clearRows(); if (here.wide) return; if (lent) lent.redo = afresh; else afresh(); }
+function afresh() { const on = state.playing; begin(on ? "story" : "jump", here.y, {m: here.m, cam: null}, on ? onward : null); }
+export const calm = () => { if (lent) place(); else if (!state.going) again({remake: false}); };   // the key gone: its place free for names
 // the opening: the whole map with the year's lands, nothing named or told until Play, Next or a choice (as the map before it has it); link: a year asked for, no opening
 export function opening(y, link) {
-  C.stop(); for (const L of Object.values(overlay.L)) for (const o of [...L]) if (o.role) overlay.remove(o); const on = S.areasAt(y, {stop: -1}); for (const [sk, v] of A) if (!on.has(sk)) { v.v = 0; setShape(sk, 0); } for (const [sk, a] of on) { needShape(sk); strength(sk).v = a.o; setShape(sk, a.o); } setCover(link ? 0 : 1); DOTS.clear(); setCam(fit(S.viewRect("nations"))); mode = null; state.going = false; clock.on = true; stopPlay();
+  if (leave()) { G.killTweensOf(cam); G.killTweensOf(paper, "hand"); Object.assign(cam, {free: 0, big: 1, moving: false}); paper.hand = 0; } C.stop(); for (const L of Object.values(overlay.L)) for (const o of [...L]) if (o.role) overlay.remove(o); const on = S.areasAt(y, {stop: -1}); for (const [sk, v] of A) if (!on.has(sk)) { v.v = 0; setShape(sk, 0); } for (const [sk, a] of on) { needShape(sk); strength(sk).v = a.o; setShape(sk, a.o); } setCover(link ? 0 : 1); DOTS.clear(); setCam(fit(S.viewRect("nations"))); mode = null; state.going = false; clock.on = true; stopPlay();
   Object.assign(here, {wide: true, y, i: 0, m: -1, leg: -1, stop: -1, js: -1, way: -1, view: "nations", busy: false, r: 0, F: null, home: null, told: new Set()}); ui.clearRows(); ui.agesRest(); ui.pulse(null); ui.year(Math.floor(y + 1e-9), y); ui.lists({y, stop: -1, told: new Set(), js: -1, way: -1, view: "nations", cam: {...cam}}); C.touch();
 }
 export const early = y => along(straight(cam, fit(viewHere(y, rest(y)).r)));   // the ground of the opening's way in, called for while the whole map stands still
 export function choose(y) { here.jFrom = S.jsIdxAt(y); here.wFrom = S.wIdxAt(y); opening(y); forget(); early(y); soon = C.later(() => { soon = null; if (!state.playing && here.wide) play(true); }, 2000); }   // a choice from the start box: two seconds on the whole map, then Play by itself
+
+// ---- the reader's own look at the map (hand.js): the story is held at that moment, the map is theirs to move, and its names are placed again wherever it comes to rest. Play brings back the view the story was in and goes on from that moment; Next, Back or a year sets out from where the reader is
+let lent = null; const G = window.gsap;                       // {cam, moving: the story's own view, and whether it was on its way; F: its room; w0: the width the letters have their own size at; w: the width those now seen were placed for; job: which placing is under way; back: the way back; redo: how to go on where a setting has changed; sized: the window's size has}
+export const roaming = () => !!lent && !lent.back, limit = c => keep(c, lent ? lent.w0 : Infinity);
+const away = () => lent ? lent.moving : cam.moving, large = me => Math.max(1, Math.min(shrunk(), me.w0 / cam.w));
+function* on_map(...roles) { for (const L of Object.values(overlay.L)) for (const o of [...L]) if (roles.includes(o.role)) yield o; }
+const small = o => o.z0 ? Math.min(1, o.z0 / (cam.w / cam.cw * cam.big)) : 1;
+function hush(o, ms = 200) { if (o.off) return; o.off = true; o.hush ??= 1; if (cam.moving) o.hold = small(o); G.killTweensOf(o, "hush"); C.free(o, {hush: 0, done: () => { if (o.off && (o.role === "roam" || o.mine)) overlay.remove(o); }}, ms); }   // a name or a mark goes, at the size it is seen in; the story's own is only out of sight, to come back with its view
+function unhush(o, ms = 200, wait = 0) { o.off = false; o.hold = undefined; G.killTweensOf(o, "hush"); if ((o.hush ?? 1) < 1) C.free(o, {hush: 1}, ms, "sine.inOut", wait); }
+export function grab() {                                     // the reader's hand on the map
+  if (roaming()) return; if (lent) { lent.back.kill(); lent.back = null; }
+  else {
+    if (started) started(); if (soon) soon.kill(); soon = null; clearTimeout(dragT); dragT = 0; const at = {x: cam.x, y: cam.y, w: cam.w}, F = here.F; let c = at, moving = cam.moving;
+    if (state.going && mode !== "story" && mode !== "step") { stopPlay(); C.finish(); c = {x: cam.x, y: cam.y, w: cam.w}; moving = false; setCam(at); }   // (on its way to a year: that year at once)
+    lent = {cam: c, moving, F: here.F || F, w0: at.w, w: moving ? 0 : c.w, job: 0, back: null, redo: null, sized: false}; if (state.going) clock.on = false; const y = Math.floor(here.y + 1e-9); if (ui.yearShown() !== y) ui.year(y, here.y); ui.unveil(); forget();
+  }
+  stopPlay(); G.killTweensOf(cam); cam.moving = true; C.free(cam, {free: 1}, 250); lay(1, 250);
+}
+const lay = (v, ms, delay = 0) => G.to(paper, {hand: v, duration: ms / 1000, delay: delay / 1000, overwrite: "auto", onUpdate: () => { setCover(); C.touch(); }});   // the paper over the sheet's empty corner
+export function roam(c) { if (!roaming()) return; setCam(limit(c)); cam.big = large(lent); cam.moving = true; lent.job++; C.touch(); }
+export function place(fresh = false) {                       // the names placed for where the map stands, a little in each frame; given up as soon as it moves again. fresh: every one of them anew
+  if (!roaming()) return; const me = lent, n = ++me.job, g = placing(me, fresh), run = () => { if (lent !== me || me.job !== n || me.back) return void g.return(); const t = performance.now(); let r; try { do r = g.next(); while (!r.done && performance.now() - t < 8); } catch (e) { cam.moving = false; C.touch(); return console.error("names", e); } if (!r.done) requestAnimationFrame(run); }; run();
+}
+function* placing(me, fresh) {
+  const {cw, ch, w, big: B} = cam, z = w / cw * B, P = Object.assign(blank(), here.wide ? null : here.p, {cam: {x: cam.x, y: cam.y, w, free: 1}, close: null, scene: null}), dying = P.held.filter(h => P.T - h.t < real(6000)).map(h => h.p), at = p => [((p[0] - P.cam.x) * cw / w + cw / 2) / B, ((p[1] - P.cam.y) * cw / w + ch / 2) / B];
+  if (S.fresh(P.y) && !S.inActs(P.y)) P.view = z / refs().z < .55 ? "galilee" : /^(galilee|jerusalem)$/.test(P.view) ? "judea" : P.view;   // in the Gospel years seen near: lettered as their own near views are
+  cam.cw = cw / B; cam.ch = ch / B; let L; try { L = look(P); } finally { cam.cw = cw; cam.ch = ch; } const {q, marks} = L; if (B > 1) { q.peek = getPeek() / B; q.panels = ui.boxes(P.y, dying).map(b => b.map(v => v / B)); }   // (letters drawn larger: placed as on a smaller screen)
+  const block = q.block = {boxes: [], segs: [], rounds: [], pids: new Set()}; for (const o of on_map("call", "note", "battle")) { if ((o.o ?? 1) * (o.group ? o.group.o : 1) < .05) continue;   // what the story has up is held there: the names keep clear of it
+    if (o.canvas) { const p = at([o.x, o.y]); block.boxes.push([p[0] + o.ox + 3, p[1] + o.oy + 3, p[0] + o.ox + o.w - 3, p[1] + o.oy + o.h - 3]); const id = o.item ? o.item.pid : /^p:/.test(o.key || "") ? o.key.slice(2) : null; if (id) block.pids.add(id); const t = o.item ? o.item.name : o.title; if (t) block.pids.add(N.norm(t)); }
+    else if (o.kind === "circle") { const r = o.mr != null ? Math.min(o.maxr ?? 1e9, Math.max(o.minr ?? 0, o.mr / z) + (o.more || 0)) : o.r; block.rounds.push([...at([o.x, o.y]), r, r > 40]); } else if (o.kind === "line") { const p = o.pts.map(at); for (let i = 1; i < p.length; i++) block.segs.push([...p[i - 1], ...p[i]]); } }
+  const near = q.ring && q.ring.r > 60 ? q.ring : null; if (near) { block.rounds.push([...near.at, near.r + 1, true]); q.ring = null; if (q.camp) q.camp.r = 6; }   // (Israel's circle seen near: names stand inside it too, over its colour)
+  q.calls = q.calls.filter(c => !block.pids.has(c.pid) && !pins.has("pin:p:" + (c.pid || c.name))); const cur = new Map(), made = new Set(), neu = new Map(); for (const o of on_map("base", "roam")) if (o.item && !o.off && o.o * (o.give ?? 1) * (o.hush ?? 1) > .35) cur.set(o.key, o); if (!fresh) { q.prev = new Map([...cur].map(([k, o]) => [k, o.item])); q.prevW = me.w; }
+  yield; const R = yield* N.solve(q), still = (o, a) => { const b = o.item; return (o.role === "roam" || !o.z0) && b.kind === a.kind && b.name === a.name && b.how === a.how && Math.abs(b.P[0] - a.P[0]) + Math.abs(b.P[1] - a.P[1]) < .02 && a.rb.every((v, i) => Math.abs(v - b.rb[i]) < .6); }, top = it => /^(stop|jname|camp)$/.test(it.kind), over = it => { if (top(it)) return true; if (!near) return false; const p = at(it.P); return Math.hypot(p[0] + (it.rb[0] + it.rb[2]) / 2 - near.at[0], p[1] + (it.rb[1] + it.rb[3]) / 2 - near.at[1]) < near.r; }; let done = false;
+  try { for (const it of R.items) { if (/^pin:/.test(it.key)) continue; const o = cur.get(it.key); if (!it.actor && o && !fresh && still(o, it)) it.actor = o; if (!it.actor) { made.add(it.actor = N.makeSprite(it)); overlay.ready(it.actor); yield; } neu.set(it.key, it); } done = true; } finally { if (!done) for (const a of made) overlay.remove(a); }
+  for (const o of on_map("base", "roam")) { const it = neu.get(o.key); if (!it || it.actor !== o) { hush(o); continue; } if (o.role === "roam") { o.item = it; if (o.z0) o.z0 = z; } unhush(o); }
+  for (const [key, it] of neu) { const a = it.actor; if (!made.has(a)) continue; Object.assign(a, {role: "roam", key, item: it, z0: top(it) ? 0 : z, o: it.o1 ?? 1, give: 1, hush: 0}); overlay.add(over(it) ? "labels" : "names", a); C.free(a, {hush: 1}, 260, "sine.out", 60); }
+  const has = new Set(); for (const o of on_map("mark")) { has.add(o.key); if (/^(tb|lv)/.test(o.key)) marks.has(o.key) ? unhush(o) : hush(o); }   // the borders and the Levites' cities, where the map is near enough for them
+  for (const [key, m] of marks) if (/^(tb|lv|tk)/.test(key) && !has.has(key)) { const a = Object.assign(m.make(), {key, role: "mark", mine: true, o: m.o, hush: 0}); overlay.add(m.layer, a); C.free(a, {hush: 1}, 300); }
+  const more = R.dots.filter(d => !DOTS.has(d.s.n + d.s.win)).map(d => ({s: d.s, twin: d.twin, o: 0, to: d.o, mine: true})), u = {u: 0}; for (const d of more) DOTS.set(d.s.n + d.s.win, d); if (more.length) me.dots = G.to(u, {u: 1, duration: .3, onUpdate: () => { for (const d of more) d.o = d.to * u.u; C.touch(); }});
+  me.w = w; here.F = R.F; cam.moving = false; C.touch();
+}
+function goBack() {                                          // the map back to where the story was held, and on from that moment
+  const me = lent, f = flight({x: cam.x, y: cam.y, w: cam.w}, me.cam), ms = opt.still ? 1 : Math.min(2200, Math.max(500, f.ms)), p = {u: 0}, mine = [...DOTS].filter(([, d]) => d.mine); me.job++; if (me.dots) me.dots.kill();
+  for (const o of on_map("base", "roam", "mark")) if (o.role === "roam" || o.mine) hush(o, ms * .3); else unhush(o, ms * .3, ms * .65); cam.moving = true; C.free(cam, {free: 0}, ms * .3, "sine.inOut", ms * .7); lay(0, ms);
+  me.back = G.to(p, {u: 1, duration: ms / 1000, ease: "power1.inOut", onUpdate: () => { setCam(f(p.u)); cam.big = large(me); for (const [, d] of mine) d.o = d.to * Math.max(0, 1 - 2 * p.u); C.touch(); }, onComplete: () => { for (const [k] of mine) DOTS.delete(k); setCam(me.cam); lent = null; Object.assign(cam, {moving: me.moving, big: 1}); here.F = me.F; clock.on = state.playing; C.touch(); }});
+}
+function leave() {                                           // the reader's look is over: what is seen is given to the story's next plan
+  const me = lent; if (!me) return null; lent = null; me.job++; if (me.back) me.back.kill(); if (me.dots) me.dots.kill();
+  for (const o of on_map("base", "roam", "mark")) { if (o.role === "mark") { o.mine = false; unhush(o); continue; } if (o.off) o.role = "gone"; else { o.role = "base"; if (cam.moving) o.hold = small(o); if ((o.hush ?? 1) < 1) C.free(o, {hush: 1}, 150); } } for (const d of DOTS.values()) d.mine = false;
+  G.killTweensOf(cam); C.free(cam, {free: 0, big: 1}, 300); lay(0, 600); return me;
+}
 
 // ---- the six routes: chosen events only, in their own order
 export function takeRoute(n) {
