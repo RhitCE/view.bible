@@ -7,9 +7,9 @@ import {rgba} from "./overlay.js";
 import {phone} from "./panels.js";
 import {mix, figText, blockOf, setAt, H} from "./names.js";
 
-export const ISRAEL = "#1f4fa6", ISRAEL_LAND = "#4a6eb0", CRIMSON = "#8f1d2c", PALE = "#e8ddb8", PAPER = "#efe1c2", WAKE = 6;
+export const ISRAEL = "#1f4fa6", ISRAEL_LAND = "#607ead", CRIMSON = "#8f1d2c", PALE = "#e8ddb8", PAPER = "#efe1c2", WAKE = 6;
 const A12 = Math.PI * (12 * 3.7795) ** 2;
-export const tintOf = k => k.tint === "fathers" ? mix(ISRAEL, "#ffffff", .42) : ISRAEL;
+export const tintOf = k => k.tint === "fathers" ? mix(ISRAEL, "#ffffff", .42) : ISRAEL_LAND;
 export const lineOf = k => mix(k.tint === "fathers" ? mix(tintOf(k), ISRAEL, .6) : ISRAEL, "#000000", .15);
 export const radius = k => k.r ??= (() => { const c = S.cen(k.pts); return k.pts.reduce((m, p) => m + Math.hypot(p[0] - c[0], p[1] - c[1]), 0) / k.pts.length; })();
 export const ringPx = (k, c) => Math.min(c.free ? Infinity : 60, Math.max(5, radius(k) / (c.w / cam.cw)) + 5);
