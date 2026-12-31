@@ -138,9 +138,10 @@ const sunMark = p => ({...sprite(40, 40, -20, -20, x => { x.translate(20, 20); x
 const crossMark = p => ({...sprite(24, 24, -12, -12, x => { x.translate(12, 12); x.strokeStyle = "#7a1f10"; x.lineWidth = 3.5; x.lineCap = "round"; x.beginPath(); x.moveTo(-8, -8); x.lineTo(8, 8); x.moveTo(8, -8); x.lineTo(-8, 8); x.stroke(); }), x: p[0], y: p[1]});
 
 // ---- the telling
+const seatOf = P => { const v = S.wideOf(P.view); return v === P.view ? P.cam : fit(S.viewRect(v)); };   // the view a battle's own scales are measured from: where the map rests nearer (Gilgal), the land's
 class Scene {
   constructor(bt, P) { this.bt = bt; this.home = {cam: {...P.cam}, view: P.view}; this.on = new Set(); this.first = 0; this.kept = []; this.block = null; this.hold = []; this.sig = bt.id; this.part = []; this.trail = []; this.army = null; this.k = 0; this.now = {boxes: [], segs: [], rounds: []};
-    const s = N.labelsOf(P.y, {...P.cam, cw: cam.cw, ch: cam.ch, view: P.view}).filter(o => o.L.kind === "settlement").map(o => o.px).sort((a, b) => a - b); this.fs = Math.max(11.5, Math.min(15, s.length ? s[s.length >> 1] : 12.5)) * (N.set.large ? 1.2 : 1); }
+    const s = N.labelsOf(P.y, {...seatOf(P), cw: cam.cw, ch: cam.ch, view: S.wideOf(P.view)}).filter(o => o.L.kind === "settlement").map(o => o.px).sort((a, b) => a - b); this.fs = Math.max(11.5, Math.min(15, s.length ? s[s.length >> 1] : 12.5)) * (N.set.large ? 1.2 : 1); }
   show(b, layer, a, at, ms, o = 1) { a.role = "battle"; this.on.add(a); return b.show(layer, a, at, ms, o); }
   hide(b, a, at, ms) { this.on.delete(a); return b.hide(a, at, ms); }
   strip(F) { F.names = F.names.filter(n => !n.bt); F.segs = F.segs.filter(s => !s.bt); F.rounds = []; for (const b of this.now.boxes) F.names.push({b, hard: true, bt: true}); F.segs.push(...this.now.segs); for (const r of this.now.rounds) { F.rounds.push(r); if (!r[3]) F.dot([r[0], r[1]], r[2]); } }
@@ -181,8 +182,8 @@ function special(b, sc, L, q, t1) {                          // Gibeon's own: th
 }
 function* run(P, bt, kit, k0 = 0, f = null) {               // k0, f: taken up again at a step, the map where it was (after a setting)
   const at = P.cam; if (f && f.stay) P.cam = f.home.cam; else if (P.home) P.cam = P.home; const sc = P.scene && P.scene.bt === bt ? P.scene : new Scene(bt, P); sc.k = k0; P.told.add("b:" + bt.id); P.scene = sc; const W = sc.W = waysOf(bt, P); if (!bt.fixed && !W.to.every(Boolean)) { P.cam = at; P.scene = null; return; }
-  const G = partsOf(bt, P, W), rest = fit(S.viewRect(sc.home.view)).w; P.cam = at; P.home = null; if (bt.id === "kings14" && !sc.kept.length) yield* rebel(P, sc, kit, k0 > 0); if (!sc.first && bt.id === "kings14") sc.first = 1;
-  for (const g of G) { const q = Math.min(sc.home.cam.w, rest) / g.cam.w; g.close = q >= 1.41 ? closeOf(bt, P, sc.home.cam, q) : null; } let n = 0;
+  const v0 = S.wideOf(sc.home.view), near = v0 !== sc.home.view, seat = near ? fit(S.viewRect(v0)) : sc.home.cam, G = partsOf(bt, near ? {...P, cam: seat, view: v0} : P, W), rest = fit(S.viewRect(v0)).w; P.cam = at; if (near && G[0].stay) G[0].stay = false; P.home = null; if (bt.id === "kings14" && !sc.kept.length) yield* rebel(P, sc, kit, k0 > 0); if (!sc.first && bt.id === "kings14") sc.first = 1;
+  for (const g of G) { const q = Math.min(seat.w, rest) / g.cam.w; g.close = q >= 1.41 ? closeOf(bt, P, seat, q) : null; } let n = 0;
   for (const g of G) { n++; if (g.to <= k0) continue; const L = yield* part(P, sc, g, n, kit, k0); for (let k = Math.max(k0, g.from); k < g.to; k++) { yield* kit.gate(P); yield* step(P, sc, L, k, kit); } }
   yield* kit.gate(P); yield* kit.put(P, wait(short() ? 1200 : 3500)); yield* leave(P, sc, kit);
 }

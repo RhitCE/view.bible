@@ -56,7 +56,8 @@ export const wIdxAt = y => { const whole = Number.isInteger(y); let i = -1; whil
 export const wayNow = y => { const i = wIdxAt(y), L = WY[i]; if (y >= JFROM - 1e-9 && !inActs(y)) return -1; return L && Math.floor(y + 1e-9) <= L.end && !(inActs(y) && L.kings) ? i : -1; };
 
 // ---- the view a year rests in
-export const VIEW = v => T.years.views[v];
+export const VIEW = v => T.years.views[v], wideOf = v => VIEW(v).of || v;   // of: a nearer look at another view, whose events and battles it keeps
+export const nearer = y => { const N = VIEW("gilgal"); return y < END && Math.floor(y + 1e-9) >= N.years[0] && Math.floor(y + 1e-9) <= N.years[1]; };   // the years the map stays near in, 2553 to 2559, wherever it goes; its battles alone have their own (12/30/2026)
 export function jesusRest(i) { const s = JS[i], r = VIEW("canaan").rect; if (!s || s.view === "canaan" || i < 1) return s ? s.view : "canaan";
   const inR = q => q.px[0] > r[0] && q.px[0] < r[0] + r[2] && q.px[1] > r[1] && q.px[1] < r[1] + r[3]; return inR(s) && !inR(JS[i - 1]) ? "canaan" : s.view; }
 export const told = {ok: () => true};                         // which events are told (the kinds asked for): only those move the year's view

@@ -3,7 +3,7 @@
 // out and its dot stays. Nothing here moves: the clock shows what this has worked out.
 import * as S from "./story.js";
 import {isWater, refs} from "./map.js";
-import {INK, HALO, widthOf, lineWidth, drawRuns, sprite, alongPath, fontOf} from "./text.js";
+import {INK, HALO, widthOf, lineWidth, drawRuns, sprite, alongPath, fontOf, figs} from "./text.js";
 import {Field, hit, segBox, segX, inRings, area} from "./field.js";
 
 const H = {name: {w: 2.4, a: .9}, land: {w: 2.8, a: .55}, note: {w: 2, a: .85}, none: null};
@@ -103,7 +103,8 @@ export function makeSprite(it) {                             // it: b (its lette
   const s = sprite(w, h, x0, y0, ctx => { ctx.translate(-x0, -y0);
     if (it.rs && it.rs.length) { ctx.strokeStyle = it.lc || INK; ctx.lineWidth = it.lw || LEAD; ctx.lineJoin = "miter"; ctx.beginPath(); ctx.moveTo(it.rs[0][0], it.rs[0][1]); for (const q of it.rs) ctx.lineTo(q[2], q[3]); ctx.stroke(); }
     if (it.mark) { ctx.beginPath(); ctx.arc(0, 0, it.mark.r, 0, 7); ctx.fillStyle = it.mark.fill; ctx.fill(); if (it.mark.stroke) { ctx.lineWidth = it.mark.sw; ctx.strokeStyle = it.mark.stroke; ctx.stroke(); } }
-    it.draw(ctx); });
+    figs.seen = false; it.draw(ctx); });
+  if (figs.seen) { figs.only = true; try { s.figs = sprite(w, h, x0, y0, ctx => { ctx.translate(-x0, -y0); it.draw(ctx); }).canvas; } finally { figs.only = false; } }   // its figure of OpenBible apart, to fade by itself
   s.x = it.P[0]; s.y = it.P[1]; return s;
 }
 // a block of lines: al -1 set to the left of its edge, 1 to the right, 0 centred on it
@@ -164,7 +165,7 @@ export function callBlock(it, y, split) {
   const run = {size: fs, b: it.stop && !land, i: !!(land || it.via || wet), sp: land && !it.basin ? fs * .13 : 0}, halo = wet ? null : land ? H.land : H.name, L = (split && /\s/.test(name) ? two(name) : [name]).map((t, i) => ({runs: [{...run, t}], fs, lh: fs * 1.12, caps: land && !it.basin, halo}));
   if (d && d.cf && !land && !wet) L[L.length - 1].runs.push({...run, t: "*", size: fs * .8});
   for (const t of formerly(it, y)) L.push({runs: [{t, size: Z.note, i: true}], fs: Z.note, lh: Z.note * 1.15, halo: H.note});
-  const f = figureOf(it); if (f != null && !it.noFig) { if (it.figLeft) L[0].runs.unshift({t: f + "  ", size: Z.note}); else L.push({runs: [{t: f, size: Z.note}], fs: Z.note, lh: Z.note * 1.15, halo: H.note}); }
+  const f = figureOf(it); if (f != null && !it.noFig) { if (it.figLeft) L[0].runs.unshift({t: f + "  ", size: Z.note, fig: true}); else L.push({runs: [{t: f, size: Z.note, fig: true}], fs: Z.note, lh: Z.note * 1.15, halo: H.note}); }
   return blockOf(L);
 }
 export const pointOf = it => (it.stop && it.region ? it.px : null) || S.T.places.areas[it.pid] || (!it.region && S.dotOf(it.pid)) || it.px || it.at;
@@ -190,7 +191,8 @@ export function callOut(F, it, y, o = {}) {
 
 // ---- the peoples of a year, each in its land
 const peopleNames = f => f.names || [f.group.split(/[(,]/)[0].trim().replace(/^The /, "the ").toUpperCase()];
-const peopleBlock = (names, reg) => { const fs = sizes().anchor * .92; return blockOf(names.map(t => ({runs: [{t, size: fs, i: !reg, sp: fs * (reg ? .3 : .1), c: reg ? "#5c3f22" : INK}], fs, lh: fs * 1.3, caps: true, halo: H.land}))); };
+const figured = t => { const m = /^(.*?)(\s*\d+%)$/.exec(t); return m ? [[m[1], false], [m[2], true]].filter(v => v[0]) : [[t, false]]; };   // a land's name and its figure
+const peopleBlock = (names, reg) => { const fs = sizes().anchor * .92; return blockOf(names.map(t => ({runs: figured(t).map(([t, fig]) => ({t, fig, size: fs, i: !reg, sp: fs * (reg ? .3 : .1), c: reg ? "#5c3f22" : INK})), fs, lh: fs * 1.3, caps: true, halo: H.land}))); };
 const turnOf = ([sk, , s]) => s.spine ? 0 : /^kg_/.test(sk) ? 1 : 2;   // the curved coast first, then the kingdoms, then the peoples from the smallest land up
 let rank = null; const rankOf = () => rank ||= new Map(Object.keys(S.SHAPES).map((k, i) => [k, i]));   // which land is drawn over which
 function* landName(F, sk, facts, named, out, y, turn) {            // every land named, though its people is named in another: together in it, else across it or beside it on a leader, else each where it fits
@@ -209,18 +211,18 @@ function* landName(F, sk, facts, named, out, y, turn) {            // every land
   const apart = (d, n) => { const o = []; for (const p of pts) { if (o.length >= n) break; if (o.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) >= d)) o.push(p); } return o; };
   const inL = (v, x, y) => { const q = F.mp(x, y), o = v.s.bb; return q[0] >= o[0] && q[1] >= o[1] && q[0] <= o[0] + o[2] && q[1] <= o[1] + o[3] && inRings(v.s.rings, q[0], q[1]); };
   const isles = F.lands.filter(v => v.s.isle && v.sk !== sk), overIsle = segs => isles.some(v => segs.some(t => { for (let i = 0; i <= 12; i++) if (inL(v, t[0] + (t[2] - t[0]) * i / 12, t[1] + (t[3] - t[1]) * i / 12)) return true; return false; }));   // an island's name on the water, its leader over no other island
-  const lined = facts[0].last ? F.lands.filter(v => !/^(nt|ld)_/.test(v.sk)) : [], onOther = (b, cy) => lined.some(v => !inL(v, (b[0] + b[2]) / 2, cy) && [0, 1, 2, 4, 5, 6].some(i => inL(v, b[0] + (b[2] - b[0]) * i / 6, cy)));   // and no name over another land's border
+  const lined = facts[0].last ? F.lands.filter(v => !/^(nt|ld)_/.test(v.sk)) : [], late2 = facts[0].last > 1, cuts = (b, none) => { const n = Math.max(6, Math.ceil((b[2] - b[0]) / 5)); return lined.some(v => { let c = 0; for (const yy of [b[1] + 2, (b[1] + b[3]) / 2, b[3] - 2]) for (let i = 0; i <= n; i++) if (inL(v, b[0] + (b[2] - b[0]) * i / n, yy)) c++; return c > 0 && (none || c < 3 * (n + 1)); }); }, onOther = (b, cy) => late2 ? cuts(b) : lined.some(v => !inL(v, (b[0] + b[2]) / 2, cy) && [0, 1, 2, 4, 5, 6].some(i => inL(v, b[0] + (b[2] - b[0]) * i / 6, cy)));   // and no name over another land's border
   const centre = (ns, across) => { const B = peopleBlock(ns, reg); if (across && B.w <= s.lpw / z) return false;
     for (const d of [2, -1]) for (const p of apart(Math.max(24, B.w * .4), across ? 5 : 14)) {
       const r = centredAt(F, [p[5], p[6]], B, across === 2 ? NEAR.concat([-1, 1].flatMap(g => [0, -14, 14, -26, 26].flatMap(dy => [[g * (B.w / 2 - 6), dy], [g * B.w / 3, dy]]))) : NEAR, {lines: L, n: 8, v: 11, firm: true, d, test: b => { const cy = (b[1] + b[3]) / 2;
         if (across !== 2 && (!inA((b[0] + b[2]) / 2, cy) || (over.length && under((b[0] + b[2]) / 2, cy)))) return false;
         if (across) { let c = 0; for (let i = 0; i <= 6; i++) if (inA(b[0] + (b[2] - b[0]) * i / 6, cy)) c++; if (c < (across === 2 ? 1 : 3) || onOther(b, cy)) return false; }
-        else for (const [x, yy] of [[b[0] + 1, cy], [b[2] - 1, cy], [b[0] + 1, b[1] + 1], [b[2] - 1, b[1] + 1], [b[0] + 1, b[3] - 1], [b[2] - 1, b[3] - 1]]) if (!inA(x, yy)) return false;
+        else if (onOther(b, cy)) return false; else for (const [x, yy] of [[b[0] + 1, cy], [b[2] - 1, cy], [b[0] + 1, b[1] + 1], [b[2] - 1, b[1] + 1], [b[0] + 1, b[3] - 1], [b[2] - 1, b[3] - 1]]) if (!inA(x, yy)) return false;
         return F.wet(b) === 0 && !near(b, ns === w ? names : ns); }}); if (r) return put(r, ns); }
     return false; };
-  const lead = (ns, far) => { const B = peopleBlock(ns, reg); let c = pts.filter(p => p[2] >= 1.5 && p[2] <= 48 && p[4] >= 16); if (c.length > 24) c = c.filter((_, i) => i % Math.ceil(c.length / 24) === 0);
+  const lead = (ns, far, none = turn < 4) => { const B = peopleBlock(ns, reg); let c = pts.filter(p => p[2] >= 1.5 && p[2] <= 48 && p[4] >= 16); if (c.length > 24) c = c.filter((_, i) => i % Math.ceil(c.length / 24) === 0);
     for (const p of c) { const a = [p[0], p[1]]; if (over.length && under(a[0], a[1])) continue; if (!F.clear([a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2], {n: 2, d: F.dots.some(d => inA(d[0], d[1])) ? -1 : 1, lines: {}})) continue;
-      const r = onLeader(F, [p[5], p[6]], B, {lengths: far ? [20, 28, 42, 56, 70, 84] : [20, 28, 42, 56], lines: L, cross: ["way", "riv", "jl"], n: 8, v: 11, firm: true, d: -1, wet: s.isle ? null : false, dry: !s.isle, from: 1.5, out: (b, v2) => (s.isle && facts[0].last && (F.wet(b) < .7 || overIsle(v2))) || (s.isle ? [0, 1, 2, 3, 4, 5, 6, 7, 8].some(i => [b[1], (b[1] + b[3]) / 2, b[3]].some(v => inA(b[0] + (b[2] - b[0]) * i / 8, v))) : turn < 4 && (inA((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) || inA(b[0], b[3]) || inA(b[2], b[3]))) || near(b, ns === w ? names : ns)}); if (r) { r.mark = {r: 1.5, fill: INK}; return put(r, ns); } }
+      const r = onLeader(F, [p[5], p[6]], B, {lengths: far ? [20, 28, 42, 56, 70, 84] : [20, 28, 42, 56], lines: L, cross: ["way", "riv", "jl"], n: 8, v: 11, firm: true, d: -1, wet: s.isle ? null : false, dry: !s.isle, from: 1.5, out: (b, v2) => (late2 && cuts(b, none)) || (s.isle && facts[0].last && (F.wet(b) < .7 || overIsle(v2))) || (s.isle ? [0, 1, 2, 3, 4, 5, 6, 7, 8].some(i => [b[1], (b[1] + b[3]) / 2, b[3]].some(v => inA(b[0] + (b[2] - b[0]) * i / 8, v))) : turn < 4 && (inA((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) || inA(b[0], b[3]) || inA(b[2], b[3]))) || near(b, ns === w ? names : ns)}); if (r) { r.mark = {r: 1.5, fill: INK}; return put(r, ns); } }
     return false; };
   const how = {lines: {way: 2, jl: 1}}, all = () => { for (const n of names) named.add(norm(n)); return true; };
   if (turn === 1) { const k0 = F.keep && F.keep(key, names.join(", "), how); if (k0) { put({...k0, kept: true}, names); return true; }
@@ -236,7 +238,7 @@ function* landName(F, sk, facts, named, out, y, turn) {            // every land
     const ns = [...(r.set || [r.name]), ...miss]; if (ns.length < 6) { const k = F.keep && F.keep(key + ":" + ns[0], ns.join(", "), how); if (k) return put({...k}, ns); yield; if (centre(ns)) return true; for (const far of [false, true]) { yield; if (lead(ns, far)) return true; } }
     out.splice(0, out.length, ...O); F.names = N0; F.segs = S0; for (const n of miss) named.delete(norm(n)); }
   if (over.length) { shared = true; yield; if (V.some(t => centre(t))) return true; yield; if (miss.length === 1 && !reg && V.some(t => centre(t, 1))) return true; yield; if (s.lead !== false && lead(v, false)) return true; yield; }
-  return s.lead !== false && lead(v, true);
+  return s.lead !== false && ((late2 && lead(v, true, true)) || lead(v, true));
 }
 const curve = new Map();                                     // the land of Canaan's name, along the shore, between it and the hills
 function along(F, s, names, out, key, sk, named) {
@@ -262,6 +264,7 @@ const PUT = {ur: {lands: {s17_chaldea: [4285, 828], s17_elam: [5325, 800], s19_a
 const putOf = F => PUT[F.c.view] || {}, onSet = (F, P, B, [sx, sy, a, l], o = {}) => onLeader(F, P, B, {dirs: [[sx, sy]], angles: [a], lengths: [l], lines: {}, n: 4, ...o});
 const KEEP = {canaan: ["The Great Sea", "Salt Sea", "Sea of Chinnereth", "Jordan River", "SOUTH"], judea: ["The Great Sea", "Salt Sea", "Sea of Chinnereth", "Jordan River"], delta: ["The Great Sea", "The River", "Red Sea", "WILDERNESS OF SHUR"], wilderness: ["The Great Sea", "Red Sea", "Salt Sea", "WILDERNESS OF SHUR", "WILDERNESS OF PARAN"],
   ur: ["River Euphrates", "Hiddekel"], haran: ["River Euphrates", "Haran", "The Great Sea", "MESOPOTAMIA"], overview: ["The Great Sea", "River Euphrates", "Hiddekel", "Haran", "MESOPOTAMIA"], shinar: ["River Euphrates", "the Tigris (Hiddekel)"], aram: ["The Great Sea", "Salt Sea", "Sea of Chinnereth", "Jordan River"], north: ["The Great Sea", "Sea of Chinnereth", "Jordan River"], south: ["The Great Sea", "Salt Sea", "Jordan River"]};
+KEEP.gilgal = KEEP.canaan;
 const FLOWS = ["River Euphrates", "the Tigris (Hiddekel)", "The River", "the Jordan"];   // the great rivers, whose lines the map holds
 function flowIn(F, want, y) {                                // wherever the reader takes the map: the point of a great river's own line nearest the middle, its lettering being elsewhere
   const l = LAB.find(l => norm(l.text) === norm(want) && S.bitOn("L", S.nameRow(y), l.n) && !(S.fresh(y) && !S.keptFresh(l, y))); if (!l) return []; const off = (r, P) => Math.min(...r.map(q => Math.hypot(q[0] - P[0], q[1] - P[1]))), all = LAB.filter(v => norm(v.text) === norm(want)), g = RIV.map(r => [r, Math.min(...all.map(v => off(r, v.P)))]).sort((a, b) => a[1] - b[1])[0]; if (!g || g[1] > 60) return [];
@@ -301,7 +304,7 @@ function anchor(F, want, y, op, named, out) {
 // each from the year Scripture gives it, beside its dot; by Israel's circle on a line, its letters outside; captions keep clear of it. A site under 70%: the open dot and its figure
 function city(F, w, y, q, named, out) {
   if (y < w.a || (w.b != null && y >= w.b) || named.has(w.pid) || named.has(norm(w.name))) return; const P = S.dotOf(w.pid), p = P && F.scr(P[0], P[1]); if (!p || !F.onMap(p, 8)) return;
-  const Z = sizes(), fs = Z.anchor * 1.08, L = [{runs: [{t: w.name, size: fs}], fs, lh: fs, halo: H.name}]; if (w.fig) L.push({runs: [{t: w.fig, size: Z.note}], fs: Z.note, lh: Z.note * 1.12, halo: H.note});
+  const Z = sizes(), fs = Z.anchor * 1.08, L = [{runs: [{t: w.name, size: fs}], fs, lh: fs, halo: H.name}]; if (w.fig) L.push({runs: [{t: w.fig, size: Z.note, fig: true}], fs: Z.note, lh: Z.note * 1.12, halo: H.note});
   const B = blockOf(L), c = q.ring, R = c ? c.r : 0, dx = R ? p[0] - c.at[0] : 0, dy = R ? p[1] - c.at[1] : 0, by = R && Math.hypot(dx, dy) < R * 1.6, sx = dx > 3 ? 1 : -1, o = {lines: {way: 4, riv: 2}, cross: ["way"]};
   const dirs = dy > 3 ? [[-1, 1], [1, 1], [1, -1], [-1, -1]] : [[sx, -1], [-sx, -1], [sx, 1], [-sx, 1]], lengths = by ? [28, 42, 56, 72, 86, 104, 122] : [20, 28, 42, 56];
   const G = by ? F.copy() : F; if (by) { G.dots = G.dots.filter(d => Math.hypot(d[0] - c.at[0], d[1] - c.at[1]) > 1 || d[2] < R - 1); o.out = b => Math.hypot(Math.max(b[0] - c.at[0], 0, c.at[0] - b[2]), Math.max(b[1] - c.at[1], 0, c.at[1] - b[3])) < R * 1.56; }   // (its line may cross the circle)
@@ -317,7 +320,7 @@ function labText(L, y) {                                     // the parts' words
 }
 function labelPlace(F, L, y, o) {                            // o.k: css px to one of its drawing's; o.fig: the figures shown
   const k = o.k, T = labText(L, y), p = F.scr(L.P[0], L.P[1]), P0 = L.p, parts = L.parts.map((q, i) => ({...q, t: T[i]})).filter(q => q.t && (o.fig || !q.fig)); if (!parts.length) return null;
-  const run = (q, s = k) => ({t: q.t, size: q.size * s, b: q.b, i: q.i, sp: q.sp * s, c: o.ink && L.wet ? (L.kind === "water" ? "#3d4c4d" : INK) : q.c}), halo = (q, s = 1) => q.h && {w: Math.max(1.6, q.h.w * k * s), a: q.h.a};
+  const run = (q, s = k) => ({t: q.t, fig: q.fig, size: q.size * s, b: q.b, i: q.i, sp: q.sp * s, c: o.ink && L.wet ? (L.kind === "water" ? "#3d4c4d" : INK) : q.c}), halo = (q, s = 1) => q.h && {w: Math.max(1.6, q.h.w * k * s), a: q.h.a};
   if (parts[0].path) {                                       // along its own water
     const g = path(parts[0].path); if (!g) return null; const q = parts[0], s = o.cap ? Math.min(1, o.cap / (q.size * k)) : 1, r = run(q, k * s), G = g.map(v => [(v[0] - P0[0]) * k, (v[1] - P0[1]) * k]), W = widthOf(r.t, r); let len = 0; for (let i = 1; i < G.length; i++) len += Math.hypot(G[i][0] - G[i - 1][0], G[i][1] - G[i - 1][1]); if (W > len) return null;
     const u0 = q.u ?? Math.min(.98, (q.s0 * k + W / 2) / len), U = [u0]; if (!o.asIs) for (let u = W / 2 / len; u <= 1 - W / 2 / len; u += Math.max(.01, W / len / 3)) U.push(u); U.sort((a, b) => Math.abs(a - u0) - Math.abs(b - u0));
@@ -389,7 +392,7 @@ export function* solve(q) {                                  // q: {y, cam, view
     if (op.at && !every && !only && F.z < 6.5) for (const w of FLOWS) if (!named.has(norm(w)) && isOn(w)) { anchor(F, w, y, op, named, out); yield; } }
   for (const w of faint) { wakeName(w); yield; }
   if (!off) for (const w of q.passed || []) { if (named.has(w.pid) || named.has(norm(w.name))) continue; const r = F.keep("s:" + w.pid, w.name, {}) || passedName(F, w); if (r) { out.push(r); F.add(r.b, [], soft(r)); F.dot(F.scr(w.px[0], w.px[1]), 1.8); named.add(w.pid); named.add(norm(w.name)); } yield; }
-  if (!off && !every) yield* people(last);                                       // lands named after every other name, where room is left (12/30/2026)
+  if (!off && !every) for (const n of [1, 2]) yield* people(([, facts]) => facts[0].last === n);   // lands named after every other name, where room is left, the later ones after the earlier (12/30/2026)
   if (every) { const ours = out.filter(r => r.kind !== "label"); for (let i = out.length - 1; i >= 0; i--) { const l = out[i]; if (l.kind === "label" && (l.boxes || [l.b]).some(b => ours.some(r => hit(b, r.b, -.5)))) out.splice(i, 1); } }   // the map's own lettering gives way where a name of the story has to stand on it
   if (same) for (const r of out) if (!r.actor) { const o = q.prev.get(r.key); if (o && o.actor && o.kind === r.kind && o.name === r.name && Math.abs(o.P[0] - r.P[0]) + Math.abs(o.P[1] - r.P[1]) < .02 && o.rb.every((v, i) => Math.abs(v - r.rb[i]) < .6)) r.actor = o.actor; }
   return {items: out, F, dots: D};
@@ -405,7 +408,7 @@ function camp(F, q, out, named) {                            // Israel's camp or
     if (r && (!force || r.cost < 400)) return done(r); }
 }
 export function trackName(F, w) {                            // a stop's name beside its mark on a journey (Jesus', a king's, an apostle's)
-  const fs = sizes().anchor, L = [{runs: [{t: w.name, size: fs, b: !!w.bold}, ...(w.cf ? [{t: "*", size: fs * .8, b: !!w.bold}] : [])], fs, lh: fs, halo: H.name}]; if (w.fig) L.push({runs: [{t: w.fig, size: sizes().note}], fs: sizes().note, lh: sizes().note * 1.1, halo: H.note}); const B = blockOf(L), g = {r: w.r || 5, n: 4};
+  const fs = sizes().anchor, L = [{runs: [{t: w.name, size: fs, b: !!w.bold}, ...(w.cf ? [{t: "*", size: fs * .8, b: !!w.bold}] : [])], fs, lh: fs, halo: H.name}]; if (w.fig) L.push({runs: [{t: w.fig, size: sizes().note, fig: true}], fs: sizes().note, lh: sizes().note * 1.1, halo: H.note}); const B = blockOf(L), g = {r: w.r || 5, n: 4};
   const r = beside(F, w.px, B, {...g, lines: {jl: 2, way: 2}}) || beside(F, w.px, B, {...g, lines: {}}) || (w.must && onLeader(F, w.px, B, {lengths: [18, 26, 38, 52], lines: {}, n: 3, from: (w.r || 5) + 1})) || (w.must ? onLeader(F, w.px, B, {lengths: [18, 26, 38, 52, 70, 90], angles: [45, 60, 30, 75], force: true, from: (w.r || 5) + 1}) : null);
   if (r) { r.kind = "jname"; r.key = "p:" + w.pid; r.pid = w.pid; r.name = w.name; r.s = w; } return r;
 }

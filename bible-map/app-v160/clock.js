@@ -1,7 +1,7 @@
 // clock.js: the one clock. Every movement on the map (a line, a flight, a fade, the year's run) is laid on it ahead of its
 // time and runs on it; Pause stops it, and Slower and Faster change its pace. Each step begins where the last one ends, to
 // the moment, and is made ready while the one before it still runs, so nothing waits and nothing skips.
-import {overlay, cam, draw, setCam} from "./map.js";
+import {overlay, cam, draw, setCam, figures} from "./map.js";
 const G = window.gsap; G.config({nullTargetWarn: false}); G.ticker.lagSmoothing(0);
 export const clock = {t: 0, rate: 1, on: true, end: 0, idle: true, slow: 0};
 let line = null, holds = [], dirty = true, ready = [], source = null, done = true, onRest = null, last = 0, AHEAD = 3, tail = 0;   // tail: when the last movement laid is over
@@ -43,7 +43,7 @@ function tick(now) {
     if (done && !ready.length && t1 >= clock.end) { clock.t = t1; line.time(t1 / 1000); clock.idle = t1 >= tail; const f = onRest; onRest = null; if (f) f(); }   // (the last fades run out before the clock rests)
     else { clock.t = t1; line.time(t1 / 1000); }
   }
-  if (dirty) { dirty = false; draw(); }
+  if (figures(dt)) dirty = true; if (dirty) { dirty = false; draw(); }
   feed(cam.moving ? 3 : clock.end - clock.t < 600 ? 9 : 5);
 }
 export function start() { open(); requestAnimationFrame(t => { last = t; tick(t); }); }

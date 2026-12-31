@@ -19,10 +19,12 @@ function letters(ctx, t, x, y, sp, stroke) {       // letters set one by one whe
   const a = [...t]; let s = "";
   a.forEach((c, i) => { const at = x + ctx.measureText(s).width + sp * i; stroke ? ctx.strokeText(c, at, y) : ctx.fillText(c, at, y); s += c; });
 }
+export const figs = {only: false, seen: false};     // a name's figure (a run with fig) is left out as the name is drawn and drawn alone on a picture of its own, so that it can fade by itself
 export function drawRuns(ctx, runs, x, y, halo) {  // one line, its halo first: x its left, y its baseline
   for (const pass of halo ? ["halo", "ink"] : ["ink"]) {
     let at = x;
     for (const r of runs) {
+      if (r.fig) figs.seen = true; if (!!r.fig !== figs.only) { at += widthOf(r.t, r); continue; }
       ctx.font = fontOf(r); const sp = r.sp || 0;
       if (SPACED) ctx.letterSpacing = sp + "px";
       if (pass === "halo") { ctx.lineJoin = "round"; ctx.lineWidth = halo.w; ctx.strokeStyle = halo.c || HALO; ctx.globalAlpha = halo.a;
