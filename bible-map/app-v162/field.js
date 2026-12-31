@@ -40,10 +40,10 @@ export class Field {
   // is a box clear: of names (n px apart, v above and below; the map's own names give way to a caption but not to each other: firm), leaders, dots (but the one at its own point), the panels; and, where asked, of lines
   clear(b, o = {}) {
     const n = o.n ?? 5, v = o.v ?? n, at = o.at, d = o.d ?? 2, h = b[3] - b[1];
-    for (const q of this.names) { if (q === o.skip) continue; const c = q.b, g = q.soft && !o.firm ? 4 : 99, x = q.hard && o.v ? 12 : Math.min(n, g), y = Math.max(Math.min(v, g), q.v && o.v ? q.v : 0); if (b[1] >= c[3] + y || b[3] <= c[1] - y || b[2] <= c[0] - 12 || b[0] >= c[2] + 12) continue;
+    for (const q of this.names) { if (q === o.skip) continue; const c = q.b, g = q.soft && !o.firm ? 4 : 99, a = o.apart && q.apart || 0, x = Math.max(q.hard && o.v ? 12 : Math.min(n, g), a), y = Math.max(Math.min(v, g), q.v && o.v ? q.v : 0, a * .6); if (b[1] >= c[3] + y || b[3] <= c[1] - y || b[2] <= c[0] - Math.max(12, a) || b[0] >= c[2] + Math.max(12, a)) continue;
       if (b[0] < c[2] + x && b[2] > c[0] - x) return false; if (o.v && Math.min(b[3], c[3]) - Math.max(b[1], c[1]) > .5 * Math.min(h, c[3] - c[1])) return false; }   // (on one line, wider apart, so two are not read as one)
     for (const s of this.segs) if (Math.max(s[0], s[2]) > b[0] - 3 && Math.min(s[0], s[2]) < b[2] + 3 && Math.max(s[1], s[3]) > b[1] - 3 && Math.min(s[1], s[3]) < b[3] + 3 && segBox(s, b, 3)) return false;
-    const g0 = Math.max(d, 0); for (const q of this.dots) if ((d >= 0 || q[3]) && !(at && Math.hypot(q[0] - at[0], q[1] - at[1]) < 6) && b[0] < q[0] + q[2] + g0 && b[2] > q[0] - q[2] - g0 && b[1] < q[1] + q[2] + g0 && b[3] > q[1] - q[2] - g0) return false;   // (d under 0: the small dots of places not named may be written over, never a named one's)
+    const g0 = Math.max(d, 0); for (const q of this.dots) if ((d >= 0 || q[3]) && !(q[4] > o.upto) && !(at && Math.hypot(q[0] - at[0], q[1] - at[1]) < 6) && b[0] < q[0] + q[2] + g0 && b[2] > q[0] - q[2] - g0 && b[1] < q[1] + q[2] + g0 && b[3] > q[1] - q[2] - g0) return false;   // (d under 0: the small dots of places not named may be written over, never a named one's; upto: those of lesser towns may)
     for (const r of this.rounds) if (onRing(b, r)) return false;
     for (const p of this.panels) if (hit(b, p, 4)) return false;
     for (const [k, m] of Object.entries(o.lines || {})) if (this.near(k, b, m)) return false;
@@ -55,7 +55,7 @@ export class Field {
   clearLine(s, o = {}) {                                     // and a leader
     const x0 = Math.min(s[0], s[2]), x1 = Math.max(s[0], s[2]), y0 = Math.min(s[1], s[3]), y1 = Math.max(s[1], s[3]), at = o.at;
     for (const q of this.names) { const b = q.b; if (x1 > b[0] - 2 && x0 < b[2] + 2 && y1 > b[1] - 2 && y0 < b[3] + 2 && segBox(s, b, 2)) return false; }
-    for (const q of this.dots) { const m = q[2] + 1; if (x1 > q[0] - m && x0 < q[0] + m && y1 > q[1] - m && y0 < q[1] + m && !(at && Math.hypot(q[0] - at[0], q[1] - at[1]) < 6) && segBox(s, [q[0] - m, q[1] - m, q[0] + m, q[1] + m])) return false; }
+    for (const q of this.dots) { const m = q[2] + 1; if (!(q[4] > o.upto) && x1 > q[0] - m && x0 < q[0] + m && y1 > q[1] - m && y0 < q[1] + m && !(at && Math.hypot(q[0] - at[0], q[1] - at[1]) < 6) && segBox(s, [q[0] - m, q[1] - m, q[0] + m, q[1] + m])) return false; }
     for (const t of this.segs) if (x1 > Math.min(t[0], t[2]) - 5 && x0 < Math.max(t[0], t[2]) + 5 && y1 > Math.min(t[1], t[3]) - 5 && y0 < Math.max(t[1], t[3]) + 5 && segGap(s, t) < 4.5) return false;
     for (const r of this.rounds) if (!r[3] && Math.hypot(s[0] - r[0], s[1] - r[1]) > r[2] && off(r[0], r[1], s) < r[2] + 1) return false;
     for (const p of this.panels) if (x1 > p[0] - 2 && x0 < p[2] + 2 && y1 > p[1] - 2 && y0 < p[3] + 2 && segBox(s, p, 2)) return false;

@@ -96,7 +96,7 @@ export class Overlay {
       const op = (o.o ?? 1) * (o.give ?? 1) * (o.hush ?? 1) * (o.group ? o.group.o : 1); if (op <= .003) return;   // (hush: its strength while the reader has the map, apart from the story's own)
       if (o.kind === "circles") { o.each((x, y, r, f, s, sw, extra) => { circ.push(X(x), Y(y), r * dpr, (sw || 0) * dpr, ...(f || [0, 0, 0, 0]).map(v => v * op), ...(s || [0, 0, 0, 0]).map(v => v * op), ...(extra ? [extra[0] * dpr, extra[1] * dpr, extra[2] * dpr, 0] : [0, 0, 0, 0])); }); return; }
       if (o.kind === "circle") { const e = o.dash || o.glow ? [(o.glow || 0) * dpr, (o.dash ? o.dash[0] : 0) * dpr, (o.dash ? o.dash[1] : 0) * dpr, 0] : [0, 0, 0, 0];
-        const r = (o.mr != null ? Math.min((o.maxr ?? 1e9) / Math.max(1e-6, 1 - cam.free), Math.max(o.minr ?? 0, o.mr / z) + (o.more || 0)) : o.r) * (o.s ?? 1);   // (mr: a size on the map itself)
+        const r = (o.mr != null ? this.round(o, z) : o.r) * (o.s ?? 1);   // (mr: a size on the map itself)
         circ.push(X(o.x) + (o.dx || 0) * dpr, Y(o.y) + (o.dy || 0) * dpr, r * dpr, (o.sw || 0) * dpr, ...(o.fill || [0, 0, 0, 0]).map(v => v * op), ...(o.stroke || [0, 0, 0, 0]).map(v => v * op), ...e); return; }
       flush();
       if (o.kind === "line") return this.line(gl, o, op, X, Y, W, H, dpr, z);
@@ -116,21 +116,29 @@ export class Overlay {
   quad(gl, tex, x, y, w, h, op, W, H, rot = 0, ax = 0, ay = 0) {
     gl.useProgram(this.q.p); gl.uniform2f(this.q.u.u_view, W, H); gl.uniform4f(this.q.u.u_box, x, y, w, h); gl.uniform4f(this.q.u.u_turn, ax, ay, Math.cos(rot), Math.sin(rot)); gl.uniform1f(this.q.u.u_o, op); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(this.q.u.t, 0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(this.vaoQ); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  // a journey's line: o.pts in map px, o.u the share of its length drawn (0 to 1), o.dash [on, off] css px, o.w css px
+  round(o, z) { return Math.min((o.maxr ?? 1e9) / Math.max(1e-6, 1 - this.cam.free), Math.max(o.minr ?? 0, o.mr / z) + (o.more || 0)); }   // a circle's size on the screen, from its size on the map
+  // a journey's line: o.pts in map px, o.u the share of its length drawn (0 to 1), o.dash [on, off] css px, o.w css px;
+  // o.ends: the circles at its two ends, the line cut at their outer edge
   line(gl, o, op, X, Y, W, H, dpr, z) {
     const P = []; for (const p of o.pts) { const q = [X(p[0]), Y(p[1])], l = P[P.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > .05) P.push(q); }
     if (P.length < 2) return; const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    const total = L[L.length - 1], to = total * (o.u ?? 1), from = total * (o.u0 ?? 0); if (to - from < .5) return;
+    const total = L[L.length - 1], cut = o.ends && o.ends.length === 2, edge = (e, Q) => outOf(Q, X(e.x), Y(e.y), (this.round(e, z) + e.sw / 2) * dpr), from = cut ? edge(o.ends[0], P) : 0, to = Math.min(total * (o.u ?? 1), cut ? total - edge(o.ends[1], P.slice().reverse()) : total); if (to - from < .5) return;
     const wide = o.w * dpr * (o.onMap ? 1 / z : 1), on = o.dash ? o.dash.map(d => d * dpr * (o.onMap ? 1 / z : 1)) : [0, 0], hw = Math.max(1, wide) / 2 + 1, v = [];   // (onMap: its width and its dots are the map's own size)
     for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[Math.min(P.length - 1, i + 1)];
       let ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1]; const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
       if (!lu) { ux = vx / lv; uy = vy / lv; } else { ux /= lu; uy /= lu; } if (!lv) { vx = ux; vy = uy; } else { vx /= lv; vy /= lv; }
       let nx = -(uy + vy), ny = ux + vx; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl; const m = hw / Math.max(.35, nx * -uy + ny * ux);
-      v.push(b[0] + nx * m, b[1] + ny * m, L[i], hw, b[0] - nx * m, b[1] - ny * m, L[i], -hw); }
+      v.push(b[0] + nx * m, b[1] + ny * m, L[i] - from, hw, b[0] - nx * m, b[1] - ny * m, L[i] - from, -hw); }
     gl.useProgram(this.l.p); gl.uniform2f(this.l.u.u_view, W, H); gl.uniform4fv(this.l.u.u_c, o.color.map(x => x * op)); gl.uniform1f(this.l.u.u_w, wide);
-    gl.uniform4f(this.l.u.u_d, on[0], on[1], 0, to);
+    gl.uniform4f(this.l.u.u_d, on[0], on[1], 0, to - from);
     gl.bindVertexArray(this.vaoL); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP, 0, v.length / 4);
   }
+}
+function outOf(P, x, y, r) {                       // how far along a line it first leaves a circle round its start
+  let s = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], dx = P[i][0] - a[0], dy = P[i][1] - a[1], l = Math.hypot(dx, dy);
+    if (Math.hypot(P[i][0] - x, P[i][1] - y) > r) { const ex = a[0] - x, ey = a[1] - y, B = (ex * dx + ey * dy) / l, C = ex * ex + ey * ey - r * r; return s + (C > 0 ? 0 : -B + Math.sqrt(B * B - C)); }
+    s += l; }
+  return s;
 }
 // a point at the share u of a line's length, and its lengths
 export function pathAt(pts, u) {
