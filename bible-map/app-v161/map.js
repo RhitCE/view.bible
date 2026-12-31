@@ -13,7 +13,7 @@ const RECT = {t: [-13417.32, -5102.36, 20409.4, 14362.2], o: [-2078.74, -2078.74
 const Z = {t: [0, 5], o: [2, 6], m: [3, 7], n: [4, 8]};
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export const cam = {x: 0, y: 0, w: 1000, cw: 1000, ch: 700, moving: false, free: 0, big: 1};   // the middle and the width of what is seen, map px; the map's box, css px; free: 1 while the reader has the map (hand.js), 0 while the story has; big: how many times their own size the letters and marks are drawn (on a phone, as the reader comes nearer)
+export const cam = {x: 0, y: 0, w: 1000, cw: 1000, ch: 700, moving: false, free: 0, big: 1, figs: 0};   // the middle and the width of what is seen, map px; the map's box, css px; free: 1 while the reader has the map (hand.js), 0 while the story has; big: how many times their own size the letters and marks are drawn (on a phone, as the reader comes nearer)
 export const overlay = new Overlay(cam);
 let engine = null, views = null, el = null, peek = 0, ready = null;
 const shapes = new Map(), strengths = new Map();             // the areas: their pictures put up as they are first needed
@@ -128,7 +128,9 @@ function arc(a, b) {                                         // out, across and 
   f.ms = Math.abs(S) * 1000; return f;
 }
 export function straight(a, b) { const f = t => { const w = a.w * Math.pow(b.w / a.w, t), q = Math.abs(a.w - b.w) < 1e-6 ? t : (a.w - w) / (a.w - b.w); return {x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, w}; }; f.ms = Math.abs(Math.log(b.w / a.w)) / Math.SQRT2 * 1000; return f; }
-export function setCam(c) { cam.x = c.x; cam.y = c.y; cam.w = c.w; }
+let moved = -1e9; const HOLD = 2000, GO = 600;               // the figures of OpenBible under the names: shown for two seconds after the map has moved, then they fade (12/30/2026)
+export function setCam(c) { if (c.x !== cam.x || c.y !== cam.y || c.w !== cam.w) moved = performance.now(); cam.x = c.x; cam.y = c.y; cam.w = c.w; }
+export function figures(dt) { const t = performance.now() - moved, was = cam.figs; cam.figs = t < HOLD ? Math.min(1, was + dt / 200) : Math.min(was, Math.max(0, 1 - (t - HOLD) / GO)); return cam.figs !== was; }
 let last = "", eased = false;
 export function draw() {                                     // one frame: the camera set, everything drawn at once
   if (!engine || !overlay.gl) return;
@@ -164,13 +166,13 @@ export const blankSeen = c => { const h = c.w * cam.ch / cam.cw; return c.x - c.
 // ---- the peoples' areas: each its own soft picture and its border, its strength set by the clock
 export function needShape(sk) {
   if (shapes.has(sk)) return; const s = areaInfo[sk]; if (!s) return; const all = Object.keys(areaInfo), over = all.slice(all.indexOf(sk) + 1).find(k => shapes.has(k)); shapes.set(sk, true);   // each in its own place among the others, whenever it comes
-  const [x, y, w, h] = s.img, id = "a_" + sk;
-  engine.addSource(id, {type: "image", url: at("../../img/areas/") + sk + ".webp" + (s.v ? "?" + s.v : ""), coordinates: [lngLat(x, y), lngLat(x + w, y), lngLat(x + w, y + h), lngLat(x, y + h)]});
-  engine.addLayer({id, type: "raster", source: id, paint: {"raster-fade-duration": 0, "raster-opacity": strengths.get(sk) || 0}}, over ? "a_" + over : "areas");
+  for (const [id, f, [x, y, w, h]] of [["a_" + sk, sk, s.img], ...(s.near ? [["n_" + sk, sk + "-near", s.near]] : [])]) {   // near: the part of it that has small lands standing in it, on a finer picture of its own
+    engine.addSource(id, {type: "image", url: at("../../img/areas/") + f + ".webp" + (s.v ? "?" + s.v : ""), coordinates: [lngLat(x, y), lngLat(x + w, y), lngLat(x + w, y + h), lngLat(x, y + h)]});
+    engine.addLayer({id, type: "raster", source: id, paint: {"raster-fade-duration": 0, "raster-opacity": strengths.get(sk) || 0}}, over ? "a_" + over : "areas"); }
 }
 export function setShape(sk, o) {
   if (strengths.get(sk) === o) return; strengths.set(sk, o); if (o > 0) needShape(sk);
-  if (engine.getLayer("a_" + sk)) engine.setPaintProperty("a_" + sk, "raster-opacity", o, {validate: false});
+  for (const id of ["a_" + sk, "n_" + sk]) if (engine.getLayer(id)) engine.setPaintProperty(id, "raster-opacity", o, {validate: false});
   engine.setFeatureState({source: "borders", id: sk}, {o});
 }
 export const shapeNow = sk => strengths.get(sk) || 0;

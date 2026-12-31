@@ -12,7 +12,7 @@ await M.start(document.getElementById("map"), {views: S.T.years.views, shapes: S
 M.overlay.add("marks", {kind: "circles", each: cb => { const D = [...T.dots()]; N.drawDots(D, M.cam, T.here.y, null, null, cb); N.drawDots(D, M.cam, T.here.y, cb); }});
 const peak = document.createElement("canvas"); peak.width = 96; peak.height = 86; { const x = peak.getContext("2d"); x.fillStyle = "#5f5245"; x.moveTo(0, 86); x.lineTo(48, 0); x.lineTo(96, 86); x.fill(); }
 M.overlay.add("marks", {kind: "tris", canvas: peak, each: cb => N.drawDots([...T.dots()], M.cam, T.here.y, null, (s, o, k) => cb(s.x, s.y, 4.8 * k, 4.3 * k, o))});
-ui.on.inView = e => e.px ? inRect(e.px) : !!e.on || !!e.nosite; const inRect = p => { const r = S.VIEW(T.here.view).rect; return p[0] >= r[0] && p[0] <= r[0] + r[2] && p[1] >= r[1] && p[1] <= r[1] + r[3]; };
+ui.on.inView = e => e.px ? inRect(e.px) : !!e.on || !!e.nosite; const inRect = p => { const r = S.VIEW(S.wideOf(T.here.view)).rect; return p[0] >= r[0] && p[0] <= r[0] + r[2] && p[1] >= r[1] && p[1] <= r[1] + r[3]; };
 W.start(hash); const y = hash.y != null && Number.isFinite(+hash.y) ? Math.min(S.MAX, Math.max(S.MIN, +hash.y)) : null, later = [];
 T.opening(y ?? S.K[0].a, y != null); C.start(); if (y != null) { T.here.wide = false; T.jump(y, [1, 1, 0]); }
 for (const [f, ok] of [["battles", true], ["pick", true], ["hand", true], ["hts", true], ["startbox", true]]) later.push(import(`./${f}.js`).then(m => m.start && m.start({hash, y})).catch(e => { if (ok) console.error(f, e); }));

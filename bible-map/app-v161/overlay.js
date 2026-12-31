@@ -65,7 +65,7 @@ export class Overlay {
     this.drop = []; this.warm = []; this.frames = 0;
   }
   add(layer, o) { o.layer = layer; o.gone = false; this.L[layer].add(o); return o; }
-  remove(o) { if (!o) return; const s = this.L[o.layer]; if (s) s.delete(o); if (!o.kept) o.gone = true; if (o.tex && !o.kept) { this.drop.push(o.tex); o.tex = null; } }
+  remove(o) { if (!o) return; const s = this.L[o.layer]; if (s) s.delete(o); if (!o.kept) o.gone = true; if (o.tex && !o.kept) { this.drop.push(o.tex); o.tex = null; if (o.figTex) { this.drop.push(o.figTex); o.figTex = null; } } }
   clear(layer) { for (const o of [...this.L[layer]]) this.remove(o); }
   onAdd(map, gl) {
     this.gl = gl; this.q = program(gl, QUAD_V, QUAD_F); this.c = program(gl, CIRC_V, CIRC_F); this.l = program(gl, LINE_V, LINE_F); this.f = program(gl, FILL_V, FILL_F);
@@ -77,11 +77,12 @@ export class Overlay {
     gl.bindVertexArray(this.vaoL); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); a = this.l.a("a_p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 16, 0); a = this.l.a("a_l"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 16, 8);
     gl.bindVertexArray(this.vaoF); a = this.f.a("a_p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    for (const k of ORDER) for (const o of this.L[k]) if (o.tex) o.tex = null;   // a lost graphics card given back: every picture put up again
+    for (const k of ORDER) for (const o of this.L[k]) if (o.tex) o.tex = o.figTex = null;   // a lost graphics card given back: every picture put up again
   }
   ready(o) { if (o && o.canvas && !o.tex) this.warm.push(o); }     // a picture made ahead: put on the graphics card before it is shown
-  picture(gl, o) { o.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o.canvas);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }
+  picture(gl, o) { o.tex = this.put(gl, o.canvas); if (o.figs) o.figTex = this.put(gl, o.figs); }
+  put(gl, canvas) { const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return tex; }
   render(gl) {
     const cam = this.cam, big = cam.big, dpr = gl.drawingBufferWidth / cam.cw * big, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, z = cam.w / cam.cw * big, k = dpr / z;
     this.frames++; this.dpr = dpr;
@@ -107,7 +108,7 @@ export class Overlay {
       const g = o.hold ?? (cam.moving && o.z0 ? o.z0 / z : 1); let sc = (o.scale ?? 1) * (g > 1 ? 1 + (g - 1) * (1 - cam.free) : g), x = X(o.x) + o.ox * dpr * sc, y = Y(o.y) + o.oy * dpr * sc; const w = o.canvas.width * sc * big, h = o.canvas.height * sc * big;   // (in the reader's hand a name grows smaller with the map, never larger)
       if (x > W || y > H || x + w < 0 || y + h < 0) return;
       if (!cam.moving && sc === 1 && big === 1 && !o.rot) { x = Math.round(x); y = Math.round(y); }
-      this.quad(gl, o.tex, x, y, w, h, op, W, H, o.rot, X(o.x), Y(o.y));
+      this.quad(gl, o.tex, x, y, w, h, op, W, H, o.rot, X(o.x), Y(o.y)); if (o.figTex && op * cam.figs > .003) this.quad(gl, o.figTex, x, y, w, h, op * cam.figs, W, H, o.rot, X(o.x), Y(o.y));   // (its figure, after a movement of the map)
     };
     for (const name of ORDER) { for (const o of this.L[name]) one(o); flush(); }
     gl.bindVertexArray(null);
