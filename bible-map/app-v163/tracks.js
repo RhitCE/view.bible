@@ -15,6 +15,7 @@ const CAMP = 3 * 3.7795;                                     // Israel's camp fr
 export const radius = k => k.r ??= (() => { const c = S.cen(k.pts), r = k.pts.reduce((m, p) => m + Math.hypot(p[0] - c[0], p[1] - c[1]), 0) / k.pts.length; k.camp = r > 20; return k.camp ? CAMP : r; })();
 const most = k => radius(k) && k.camp ? CAMP / refs().z : 55;
 export const ringPx = (k, c) => Math.min(c.free ? Infinity : most(k) + 5, Math.max(5, radius(k) / (c.w / cam.cw)) + 5);
+const ringMark = k => { const c = S.cen(k.pts); return {x: c[0], y: c[1], mr: radius(k), minr: 5, more: 5, maxr: most(k) + 5, sw: 2}; };   // the dashed circle round a stop
 export const routeOf = (a, k) => [S.cen(a.pts), ...(k.via || []), S.cen(k.pts)];
 
 // ---- small marks
@@ -67,10 +68,10 @@ const ACTSC = "#5b2a86";
 export const standing = P => P.stop >= 0 && !P.moving && !P.gone && S.dwelt(P.stop, P.y) && P.y < S.END && !S.fresh(P.y);
 export function marksOf(P, opt) {
   const M = new Map(), y = P.y, z = P.cam.w / cam.cw, fr = S.fresh(y), I = S.T.israel; let T = {wake: [], jl: [], dots: []};
-  if (P.trail && !fr) M.set("trail" + P.trail.id, {layer: "tracks", o: 1, make: () => ({kind: "line", pts: P.trail.pts, w: 2, dash: [5, 5], color: rgba(P.trail.c), u: 0}), u: 1});
+  if (P.trail && !fr) M.set("trail" + P.trail.id, {layer: "tracks", o: 1, make: () => ({kind: "line", pts: P.trail.pts, w: 2, dash: [5, 5], color: rgba(P.trail.c), u: 0, ends: (P.trail.ends || []).map(ringMark)}), u: 1});
   if (standing(P)) { const k = S.K[P.stop], c = S.cen(k.pts), r = radius(k), R = Math.max(r, 5 * z);
     M.set("isr" + P.stop, {layer: "discs", o: 1, grow: true, make: () => ({kind: "circle", x: c[0], y: c[1], mr: r, minr: 5, ...(k.camp ? {maxr: most(k)} : {}), fill: rgba(tintOf(k), Math.max(.3, Math.min(.6, .6 * Math.sqrt(A12 / (Math.PI * R * R)))))})});
-    M.set("ring" + P.stop, {layer: "discs", o: 1, grow: true, make: () => ({kind: "circle", x: c[0], y: c[1], mr: r, minr: 5, more: 5, maxr: most(k) + 5, stroke: rgba(lineOf(k)), sw: 2, dash: [5, 4]})}); }
+    M.set("ring" + P.stop, {layer: "discs", o: 1, grow: true, make: () => ({kind: "circle", ...ringMark(k), stroke: rgba(lineOf(k)), dash: [5, 4]})}); }
   if (P.js >= 0 && fr && !S.inActs(y)) T = jesusMarks(P.js, M, P.jFrom); else if (P.way >= 0) T = wayMarks(P.way, M, P.wFrom); if (P.rr) romanMarks(P, M, T);
   if (!fr && opt.tribes && z <= 2.6) for (const a of I.allotment) if (a.d && S.allotOn(a, y)) pieces(a.d).forEach((pts, n) => M.set(`tb${a.tribe}.${n}`, {layer: "fire", o: .85, make: () => ({kind: "line", pts, w: 1.1, dash: [.1, 2.6], onMap: true, color: rgba(mix(ISRAEL_LAND, "#000000", .2)), u: 1})}));
   if (!fr && !P.close) for (const t of I.taken) if (S.takenOn(t, y, P.told)) M.set("tk" + t.eid + t.name, {layer: "fire", o: 1, make: () => ({kind: "circle", x: t.x, y: t.y, mr: 12.1, fill: rgba(ISRAEL_LAND, .52)})});
