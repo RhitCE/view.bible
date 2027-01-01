@@ -59,7 +59,7 @@
    "@type": "WebPage",
    "@id": "https://view.bible/bible-timeline/#webpage",
    "url": "https://view.bible/bible-timeline/",
-   "dateModified": "2026-12-28",
+   "dateModified": "2026-12-31",
    "name": "Bible Timeline",
    "description": "Scroll through the Bible’s people and events on one timeline, with the verses for each, and download free maps and charts as printable PDFs.",
    "isPartOf": {
@@ -589,7 +589,7 @@ const DOCS = [
  {id:"d11",name:"The Judges of Israel",sub:"Chart of the twelve judges and their years",s:2560,e:2909,img:"../img/judges-2-16-judges-of-israel-900.jpg",img240:"../img/judges-2-16-judges-of-israel-240.jpg",pdf:"../files/judges-2-16-judges-of-israel.pdf",page:"../judges-of-israel-chart/",size:"0.6 MB",ref:"Judges 2–16"},
  {id:"d5",name:"The Kings of Israel and Judah",sub:"Reign chart, Saul to Zedekiah",s:2954,e:3417,img:"../img/1-samuel-8-2-kings-25-kings-of-israel-and-judah-900.jpg",img240:"../img/1-samuel-8-2-kings-25-kings-of-israel-and-judah-240.jpg",pdf:"../files/1-samuel-8-2-kings-25-kings-of-israel-and-judah.pdf",page:"../kings-of-israel-and-judah-chart/",size:"1.6 MB",ref:"1 Samuel 8 – 2 Kings 25"},
  {id:"d10",name:"The Genealogies of Jesus Christ",sub:"Genealogy chart, Matthew 1 and Luke 3",s:0,e:4000,img:"../img/matthew-1-luke-3-genealogies-of-jesus-christ-900.jpg",img240:"../img/matthew-1-luke-3-genealogies-of-jesus-christ-240.jpg",pdf:"../files/matthew-1-luke-3-genealogies-of-jesus-christ.pdf",page:"../genealogy-of-jesus/",size:"0.3 MB",ref:"Matthew 1:1–17; Luke 3:23–38"},
- {id:"d12",name:"The Twelve Apostles",sub:"Chart of the four lists of their names",s:4029,e:4036,img:"../img/matthew-10-twelve-apostles-900.jpg",img240:"../img/matthew-10-twelve-apostles-240.jpg",pdf:"../files/matthew-10-twelve-apostles.pdf",page:"../twelve-apostles-chart/",size:"0.2 MB",ref:"Matthew 10:2–4; Mark 3:16–19; Luke 6:14–16; Acts 1:13–26"},
+ {id:"d12",name:"The Twelve Apostles",sub:"Chart of the four lists of their names",s:4029,e:4036,img:"../img/matthew-10-twelve-apostles-900.jpg",img240:"../img/matthew-10-twelve-apostles-240.jpg",pdf:"../files/matthew-10-twelve-apostles.pdf",download:"The Twelve Apostles.pdf",page:"../twelve-apostles-chart/",size:"0.2 MB",ref:"Matthew 10:2–4; Mark 3:16–19; Luke 6:14–16; Acts 1:13–26"},
  {id:"d13",name:"The Miracles of Jesus",sub:"Chart of the miracles in the four Gospels",s:4029,e:4036,img:"../img/matthew-john-miracles-of-jesus-900.jpg",img240:"../img/matthew-john-miracles-of-jesus-240.jpg",pdf:"../files/matthew-john-miracles-of-jesus.pdf",page:"../miracles-of-jesus-chart/",size:"0.4 MB",ref:"Matthew – John"},
  {id:"d6",name:"Paul's Journeys",sub:"Planned",s:4046,e:4063,ref:"Acts 13–28",status:"Planned",ghost:true},
 ].map(d => ({...d,kind:"Graphic"}));
@@ -1172,7 +1172,7 @@ function openPanel(id) { const o = ALL[id]; if (o.inv && waiting(o.inv)) { after
   hideTip(); noteCard("t:" + id); let h = "";
   if (o.kind === "Graphic") h = `${o.img ? `<img src="${o.img}"${o.page ? ` alt="${o.name}, ${o.sub.toLowerCase()}"` : ""}>` : ""}<div class="body"><div class="kind">${o.pdf ? "Map or chart · free" : o.open || o.status}</div><h3>${o.name}</h3><div class="when num">${o.ref} · ${when(o)}</div>
     <p>${o.pdf ? (o.sheet || "One printable sheet, 17 × 11 inches.") + " Its own page carries the full-size view, the notes and the sources." : o.open ? o.sheet : "This sheet is " + o.status.toLowerCase() + ". It will take its place over these years when it is finished."}</p>
-    ${o.pdf ? `<div class="acts"><a class="btn1" href="${o.pdf}" download>Download PDF · ${o.size}</a>${o.page ? `<a class="btn2" href="${o.page}">Open the page</a>` : ""}</div>` : o.open && o.page ? `<div class="acts"><a class="btn1" href="${o.page}">Open the map</a></div>` : ""}</div>`;
+    ${o.pdf ? `<div class="acts"><a class="btn1" href="${o.pdf}" download${o.download ? `="${o.download}"` : ""}>Download PDF · ${o.size}</a>${o.page ? `<a class="btn2" href="${o.page}">Open the page</a>` : ""}</div>` : o.open && o.page ? `<div class="acts"><a class="btn1" href="${o.page}">Open the map</a></div>` : ""}</div>`;
   else if (o.inv && CARDS[o.inv]) { h = invCard(o.inv, o.kind === "Person" ? "Descendants of Adam" : "Events", o); }
   else if (o.kind === "Person") { const sons = PEOPLE.filter(p => p.parent === o.i).map(p => p.name);
     h = `<div class="body"><div class="kind">Descendants of Adam</div><h3>${o.name}</h3><div class="when num">${when(o)}</div>
