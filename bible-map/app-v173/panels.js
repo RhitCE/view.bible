@@ -7,7 +7,7 @@ export const $ = id => document.getElementById(id), esc = s => String(s ?? "").r
 export const on = {year: null, blink: null, recall: null, inView: () => true, rate: () => 1, still: () => false, playing: () => false};   // told by the other parts
 const G = window.gsap, TOP = 8;   // (TOP: how far under the map's edge the ages and the key begin)
 
-// ---- the year, and the ages of the family the map follows
+// ---- the year, and the main people of the story in it, with their ages (tools/make_ages.py chooses them)
 let Y = 2008, EX = 2008, followed = null; const NAMED = 2107, held = new Map(), sizes = new Map();
 const yearBox = $("year"), rulers = $("rulers"), legend = $("legend"), probe = rulers.cloneNode(false); probe.style.visibility = "hidden"; rulers.after(probe);   // (the ages' rows are measured in a second box, never seen)
 export const yearShown = () => Y, yearNow = () => EX, yearText = y => { const bc = S.bcText(y); return bc ? `Year ${y} · ${bc}` : `Year ${y}`; };
@@ -16,31 +16,32 @@ export function year(y, ex, to = ex, jump = false) {         // to: the year it 
   EX = ex; wait = jump; if (y !== Y || !yearBox.firstChild) { Y = y; const b = document.createElement("b"), bc = S.bcText(y); b.textContent = y; yearBox.replaceChildren("Year ", b, bc ? " · " + bc : ""); } ages(); if (on.year) on.year(y, ex, to);
 }
 export const turned = () => ages();
-const people = () => followed ? [followed, ...S.T.years.ages] : S.T.years.ages;
+const people = () => followed ? [followed, ...S.T.years.ages.filter(p => p.id !== followed.id)] : S.T.years.ages;
+const here = (p, y, x) => y >= p.a && y <= p.b && !(p.f > x + 1e-6) && !(p.u <= x + 1e-6), nameOf = (p, y, x) => p.was && (p.till ? x < p.till - 1e-6 : y < NAMED) ? p.was : p.n;   // (f, u: the moment in a year at which one comes in or goes out)
 export const dying = e => e.kind === "death" ? people().find(p => p.d === e.id) || null : null, dyingAt = y => people().filter(p => !p.d && p.died === y);
 export function ageTold(p, ms) { held.set(p, 1); ages(); C.onClock(() => { held.set(p, 2); ages(); }, ms); }
 export const agesRest = () => { held.clear(); ages(); };
-export function follow(p) { followed = p && S.T.people.follow[p.id] || null; held.clear(); sizes.clear(); ages(); }
+export function follow(p) { const f = p && S.T.people.follow[p.id], m = f && S.T.years.ages.find(a => a.id === p.id); followed = f ? {...f, ...m, a: m ? Math.min(f.a, m.a) : f.a, b: m ? Math.max(f.b, m.b) : f.b, f: undefined, u: undefined, id: p.id} : null; held.clear(); sizes.clear(); ages(); }
 const gone = (p, y) => p.died != null && y >= p.died && (held.has(p) || (!on.playing() && (!p.d || S.evAt(S.EVBY.get(p.d) || {yr: p.died}) <= EX + 1e-9)));
 const DAG = () => { const m = DAG.m ||= markSvg("death", 12); return `<svg aria-hidden="true" width="${m.w.toFixed(1)}" height="10" viewBox="0 -9 ${m.w.toFixed(2)} 10"><path d="${m.d}" fill="${CARD.death.list}"/></svg>`; };
-function ageRow(p, y, dead) { const yy = Math.min(y, p.b), born = p.none && p.born != null ? p.born : null;
-  return `<span>${esc(y < NAMED && p.was || p.n)}</span><b>${born != null ? yy - born : p.none ? "–" : p.said && p.said[yy] || yy - p.a}</b><b>${born != null ? born : p.none || p.made ? "–" : p.a}${dead ? `<i>–${p.died}${DAG()}</i>` : ""}</b>`; }
+function ageRow(p, y, dead, x = y) { const yy = Math.min(y, p.b), born = p.none && p.born != null ? p.born : null;
+  return `<span>${esc(nameOf(p, y, x))}</span><b>${born != null ? yy - born : p.c && p.c[1] + yy - p.c[0] >= 0 ? "c. " + (p.c[1] + yy - p.c[0]) : p.none ? "–" : p.said && p.said[yy] || yy - p.a}</b><b>${born != null ? born : p.none || p.made ? "–" : p.a}${dead ? `<i>–${p.died}${DAG()}</i>` : ""}</b>`; }
 const agesHtml = rows => rows.length ? `<div class="ages"><span class="h">Name</span><span class="h n">Age</span><span class="h n">Born</span>${rows.join("")}</div>` : "";
 function ages() {
   if (wait) return;
-  const h = agesHtml(people().filter(p => Y >= p.a && (Y <= p.b || held.get(p) === 1)).map(p => ageRow(p, Y, gone(p, Y)))); if (rulers._h !== h) { rulers._h = h; rulers.innerHTML = h; keyUnder(); }
+  const h = agesHtml(people().filter(p => here(p, Y, EX) || held.get(p) === 1).map(p => ageRow(p, Y, gone(p, Y), EX))); if (rulers._h !== h) { rulers._h = h; rulers.innerHTML = h; keyUnder(); }
 }
-function agesBox(y, extra) {                                 // the ages' box in a year, measured once for each set of names
-  const L = people().filter(p => y >= p.a && (y <= p.b || (extra && extra.includes(p)))); if (!L.length) return null; const dead = L.filter(p => p.died != null && y >= p.died), k = L.map(p => y < NAMED && p.was || p.n).join() + "|" + dead.map(p => p.n);
-  let s = sizes.get(k); if (!s) { probe.innerHTML = agesHtml(L.map(p => ageRow(p, y, dead.includes(p)))); const a = probe.firstChild; s = [a.offsetLeft, a.offsetTop, Math.max(a.offsetWidth, ...[...a.querySelectorAll("i")].map(i => i.parentNode.offsetLeft + i.offsetLeft + i.offsetWidth + 3)), a.offsetHeight]; probe.innerHTML = ""; sizes.set(k, s); }
+function agesBox(x, extra) {                                 // the ages' box in a year, measured once for each set of names
+  const y = Math.floor(x + 1e-9), L = people().filter(p => here(p, y, x) || (extra && extra.includes(p))); if (!L.length) return null; const dead = L.filter(p => p.died != null && y >= p.died), k = L.map(p => nameOf(p, y, x)).join() + "|" + dead.map(p => p.n);
+  let s = sizes.get(k); if (!s) { probe.innerHTML = agesHtml(L.map(p => ageRow(p, y, dead.includes(p), x))); const a = probe.firstChild; s = [a.offsetLeft, a.offsetTop, Math.max(a.offsetWidth, ...[...a.querySelectorAll("i")].map(i => i.parentNode.offsetLeft + i.offsetLeft + i.offsetWidth + 3)), a.offsetHeight]; probe.innerHTML = ""; sizes.set(k, s); }
   return [8 + s[0], TOP + s[1], 8 + s[0] + s[2], TOP + s[1] + s[3]];
 }
 let key = 1;                                                 // the key: on the map for its first five seconds
 function keyUnder() { if (!key) return; const a = rulers.firstChild; legend.style.top = (a ? TOP + a.offsetTop + a.offsetHeight + 14 : TOP) + "px"; }
 export function keyOff(after) { if (key !== 1) return; key = 2; G.to(legend, {opacity: 0, duration: .8, onComplete: () => { key = 0; legend.style.display = "none"; if (after) after(); }}); }
 export function boxes(y, extra) {                            // what stands over the map that no name may lie under
-  const out = [], a = agesBox(Math.floor(y + 1e-9), extra), h = $("hts"); if (a) out.push(a);
-  if (key) { const w = legend.offsetWidth || 200, a0 = extra && extra.length ? agesBox(Math.floor(y + 1e-9)) : a, T = [a, a0].map(v => v ? v[3] + 14 : TOP); out.push([8, Math.min(...T), 8 + w, Math.max(...T) + (legend.offsetHeight || 70)]); }   // (one who died leaves the list a moment after, and the key goes up)
+  const out = [], a = agesBox(y, extra), h = $("hts"); if (a) out.push(a);
+  if (key) { const w = legend.offsetWidth || 200, a0 = extra && extra.length ? agesBox(y) : a, T = [a, a0].map(v => v ? v[3] + 14 : TOP); out.push([8, Math.min(...T), 8 + w, Math.max(...T) + (legend.offsetHeight || 70)]); }   // (one who died leaves the list a moment after, and the key goes up)
   if (h && !h.hidden) out.push([10, cam.ch - 38, 153, cam.ch - 8]); return out;
 }
 export function layout() { rulers.style.left = probe.style.left = legend.style.left = "8px"; rulers.style.top = probe.style.top = TOP + "px"; sizes.clear(); keyUnder(); }

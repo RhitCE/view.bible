@@ -46,7 +46,7 @@ export function build() {
     for (const l of w.labels) {
       const L = {id: l.id, n: l.n, kind: l.kind, text: l.text, caps: l.caps, fs: l.fs, pid: l.pid, place: l.place, role: l.role, of: l.of, kg: l.kg, weight: l.weight || 0, up: l.up, line: l.line, figure: l.fig, win: w.key, T, sym: by.get(l.sym) || null, wet: WET.has(l.kind), land: LANDS.has(l.kind) || (l.caps && !WET.has(l.kind) && l.kind !== "settlement"), parts: [], lead: null, nb: !!l.nb};
       for (const p of l.parts) {
-        if (p.e === "polyline") { L.lead = p.a.points.trim().split(/\s+/).map(v => v.split(",").map(Number)); continue; }
+        if (p.e === "polyline") { if (l.pid !== LAKE) L.lead = p.a.points.trim().split(/\s+/).map(v => v.split(",").map(Number)); continue; }
         const cls = (p.c || "").split(" ").pop(), st = STYLE[cls] || STYLE.Lnote, size = parseFloat(p.a["font-size"]) || 8, s = p.s || {}, q = {size, sp: sp(s["letter-spacing"], size), c: st.c, b: !!st.b, i: s["font-style"] ? s["font-style"] === "italic" : !!st.i, h: st.h, cls, an: p.a["text-anchor"] || "start", x: +p.a.x || 0, y: +p.a.y || 0};
         const tp = (p.k || []).find(k => k.e === "textPath");
         if (tp) { const u = (tp.k || [])[0]; q.path = (tp.a.href || "").slice(1); q.u = /%$/.test(tp.a.startOffset || "") ? parseFloat(tp.a.startOffset) / 100 : null; q.s0 = q.u == null ? parseFloat(tp.a.startOffset) || 0 : 0; q.an = tp.a["text-anchor"] || "start"; q.dy = u && u.a ? parseFloat(u.a.dy) || 0 : 0; q.t = u ? u.t : tp.t; }
@@ -93,10 +93,12 @@ const inO = (x, y) => x > O.x && x < O.x + O.w && y > O.y && y < O.y + O.h;
 const FACE = {d: [-1322.83, 566.93, 944.88, 1133.86], c: [0, 0, 755.91, 944.88], m: [-2078.74, -566.93, 3402.5, 3025]};
 const faced = (w, x, y) => { const f = FACE[w]; return !f || (x >= f[0] - 1 && y >= f[1] - 1 && x <= f[0] + f[2] + 1 && y <= f[1] + f[3] + 1); };
 
+// a town Scripture tells the end of is off the map from the year after, until it stands again (names.json, gone; the owner, 01/02/2027). The story's own names are not asked
+const gone = (pid, y) => !!pid && (S.T.names.gone || []).some(g => g[0] === pid && y >= g[1] + 1 && (g[2] == null || y < g[2]));
 // the dots of a year: each with its strength; drawn every frame at the camera of that frame
 export function dotsOf(y) {
   const i = S.nameRow(y), all = set.mode === "all", fr = S.fresh(y);
-  const D = SYM.filter(s => all || S.bitOn("S", i, s.n)).map(s => ({s, o: !all && S.bitOn("SD", i, s.n) ? .38 : 1}));
+  const D = SYM.filter(s => (all || S.bitOn("S", i, s.n)) && !(s.labs && s.labs.every(l => gone(l.pid, y)))).map(s => ({s, o: !all && S.bitOn("SD", i, s.n) ? .38 : 1}));
   if (S.inActs(y)) { const t = D.filter(d => d.s.win === "t" && d.s.kind === "settlement"); for (const d of D) if (/[cd]/.test(d.s.win) && t.some(q => Math.hypot(q.s.x - d.s.x, q.s.y - d.s.y) < 8)) d.twin = true; }
   return D;
 }
@@ -313,6 +315,16 @@ function seaIn(F) {                                          // wherever the rea
   const over = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8); for (let k = 0; k <= n; k++) if (!isWater(a[0] + (b[0] - a[0]) * k / Math.max(1, n), a[1] + (b[1] - a[1]) * k / Math.max(1, n))) return false; return true; };
   for (const [x, y] of g) { if (!F.inside([x - 48, y - 12, x + 48, y + 12], 8) || F.wet([x - 48, y - 12, x + 48, y + 12], 4) < .999) continue; const q = F.mp(x, y); if (homes.some(h => over(h, q))) return q; } return null;
 }
+// the Sea of Galilee: its name on its water, else close beside it, never on a leader (the owner, 01/02/2027)
+const LAKE = "PLC-00283", SHORE = [485, 212, 531, 290];
+function lakeName(F, c, y) {
+  const fs = sizes().anchor * .92, t = S.titled(S.placeName(c.pid, c.text, y).replace(/\s*\(.*\)$/, "")), B = (L, halo) => blockOf(L.map(t => ({runs: [{t, size: fs, i: true, sp: 0, c: "#3d4c4d"}], fs, lh: fs * 1.15, halo}))), P = [(SHORE[0] + SHORE[2]) / 2, (SHORE[1] + SHORE[3]) / 2], h = (SHORE[2] - SHORE[0]) / 2 / F.z, v = (SHORE[3] - SHORE[1]) / 2 / F.z;
+  const on = []; for (let dy = 0; dy <= v; dy += 7) for (const s of dy ? [-1, 1] : [1]) for (const dx of [0, -7, 7, -14, 14]) on.push([dx, s * dy]);
+  for (const jl of [4, 1]) for (const L of [[t], two(t)]) { const r = centredAt(F, P, B(L, null), on, {n: 5, lines: {way: 4, jl}, test: b => F.wet(b, 2) > .999}); if (r) return r; }
+  const by = (b, g) => [0, -8, 8, -16, 16, -26, 26, -38, 38].filter(d => Math.abs(d) < v + 8).flatMap(d => [[h + g + b.w / 2, d], [-h - g - b.w / 2, d]]).concat([1, -1].map(s => [0, s * (v + g + (b.top + b.bot) / 2)]));
+  for (const [g, n, lines] of [[5, 5, {way: 4, jl: 4}], [9, 4, {way: 3, jl: 2}], [5, 3, {jl: 1}]]) for (const L of [two(t), [t]]) { const b = B(L, H.land), r = centredAt(F, P, b, by(b, g), {n, lines, test: b => F.wet(b) < .05}); if (r) return r; }
+  return null;
+}
 function anchor(F, want, y, op, named, out) {
   const w = (putOf(F).rivers || {})[want]; if (w && F.onMap(F.scr(w.at[0], w.at[1]), 8)) { const fs = sizes().anchor * .92, r = onSet(F, w.at, blockOf([{runs: w.t.map(([t, k]) => ({t, size: fs * k, i: true, c: INK})), fs, lh: fs, halo: H.land}]), w.lead, {from: 1}); if (r) { Object.assign(r, {kind: "anchor", key: "n:" + norm(want), pid: w.pid, name: want, fixed: true}); out.push(r); F.add(r.b, r.segs, {key: r.key, soft: true}); named.add(norm(want)); named.add(w.pid); return; } }
   const k0 = F.keep && F.keep("n:" + norm(want), null, {lines: {way: 3, jl: 3}}); if (k0 && k0.lab && k0.src === S.placeName(k0.pid, k0.lab.text, y) && (k0.lab.T ? lets(op, k0.lab) : op[k0.lab.win]) >= .5 && !named.has(norm(k0.lab.text)) && !(S.fresh(y) && !S.keptFresh(k0.lab, y))) { out.push(k0); F.add(k0.b, k0.segs, {key: k0.key, soft: true}); named.add(norm(k0.lab.text)); named.add(norm(k0.src)); if (k0.pid) named.add(k0.pid); return; }
@@ -325,6 +337,7 @@ function anchor(F, want, y, op, named, out) {
   if (F.old && !wet && !town && nigh(F.c) < NIGH) return;   // (near, no land's name)
   const text = S.placeName(c.pid, c.text, y).replace(/\s*\(.*\)$/, ""), t = wet ? S.titled(text) : town ? text : text.toUpperCase(), run = {size: fs, i: !town, b: false, sp: wet || town ? 0 : fs * .1, c: wet && !river ? "#3d4c4d" : INK}, rows = (L, run) => blockOf(L.map(t => ({runs: [{...run, t}], fs: run.size, lh: run.size * 1.15, caps: !wet && !town, halo: wet && !river ? null : H.land}))), block = L => F.old && !wet ? roomy(rows(L, town ? {size: TOWN[1] * unit(), b: true} : look(c.kind === "region" ? "land" : "wild", "")), rows(L, run)) : rows(L, run);
   const add = r => { if (!r) return false; r.kind = "anchor"; r.key = "n:" + norm(c.text); r.pid = c.pid; r.name = t; r.lab = c; r.src = S.placeName(c.pid, c.text, y); out.push(r); F.add(r.b, r.segs, {key: r.key, soft: true}); named.add(norm(c.text)); named.add(norm(text)); if (c.pid) named.add(c.pid); return true; };
+  if (c.pid === LAKE) return add(lakeName(F, c, y));
   if (town) return add(beside(F, S.dotOf(c.pid) || P, block([t]), {sides: [[1, 0], [-1, 0]], lines: {way: 4, jl: 3}}));
   if (river && c.up) {                                       // along the river, reading up: up and down beside it from the place set for it
     const B = block([t]), g = c.up[2] * Math.PI / 180, cs = Math.cos(g), sn = Math.sin(g), dn = 14, rb = [[-B.w / 2, -B.top], [B.w / 2, -B.top], [-B.w / 2, B.bot], [B.w / 2, B.bot]].map(([x, yy]) => [x * cs - yy * sn - sn * dn, x * sn + yy * cs + cs * dn]).reduce((a, v) => [Math.min(a[0], v[0]), Math.min(a[1], v[1]), Math.max(a[2], v[0]), Math.max(a[3], v[1])], [1e9, 1e9, -1e9, -1e9]);
@@ -358,6 +371,8 @@ function labText(L, y) {                                     // the parts' words
   return L.parts.map(p => { const i = main.indexOf(p); if (i < 0) return p.t; return w.splice(0, i < main.length - 1 ? p.t.trim().split(/\s+/).length : w.length).join(" "); });
 }
 function labelPlace(F, L, y, o) {                            // o.k: css px to one of its drawing's; o.fig: the figures shown
+  if (L.pid === LAKE && !o.asIs) return lakeName(F, L, y);
+  if (L.kind === "river" && o.led && /^(the )?jordan/i.test(L.text)) { const e = MORE.find(e => e.line && e.t === "the Jordan"), fs = sizes().anchor * .95, r = e && nextTo(F, e.line, blockOf([{runs: [{t: e.t, size: fs, i: true, sp: 0, c: INK}], fs, lh: fs, halo: null}])); if (r) return r; }
   const k = o.k, T = labText(L, y), p = F.scr(L.P[0], L.P[1]), P0 = L.p, parts = L.parts.map((q, i) => ({...q, t: T[i]})).filter(q => q.t && (o.fig || !q.fig)); if (!parts.length) return null;
   const run = (q, s = k) => ({t: q.t, fig: q.fig, size: q.size * s, b: q.b, i: q.i, sp: q.sp * s, c: o.ink && L.wet ? (L.kind === "water" ? "#3d4c4d" : INK) : q.c}), halo = (q, s = 1) => q.h && {w: Math.max(1.6, q.h.w * k * s), a: q.h.a};
   if (parts[0].path) {                                       // along its own water
@@ -402,7 +417,7 @@ function placesOf(F, y, D, op, areas, must, only) {          // those a camera c
     let b = null; for (const s of SYM) { const d = Math.hypot(s.x - at[0], s.y - at[1]); if (d > 30 || s.tri || !s.labs) continue; const L = s.labs.find(l => norm(l.text) === n) || s.labs.find(l => norm(l.place) === n) || (own && d < 4 && s.labs.find(l => tier(l) < 3)); if (L && lets(op, L) >= .5 && (!b || d < b.d)) b = {s, L, d}; }
     if (b) { if (!has.has(b.s) && seen(b.s) && Math.max(S.SHAPES[sk].bb[2], S.SHAPES[sk].bb[3]) / F.z >= SEEN) put(b.s, b.L, 0, want, 1); } else if (own && r < NIGH && F.onMap(F.scr(at[0], at[1]), 20)) out.push({at, rank: 0, text: want, p: F.scr(at[0], at[1])}); }
   const heads = new Set([...areas].flatMap(([, a]) => a.facts.map(f => (/^(.+?) and its /.exec(f.place) || [])[1])).filter(Boolean).map(norm));   // (Gibeon and its towns: Gibeon before its people's name)
-  for (const d of D) { const s = d.s; if (!s.labs || has.has(s) || !seen(s)) continue; let L = null; for (const l of s.labs) if (S.bitOn("L", i, l.n) && !l.nb && l.kind !== "spot height" && (!L || tier(l) < tier(L) || (tier(l) === tier(L) && l.weight > L.weight))) L = l;
+  for (const d of D) { const s = d.s; if (!s.labs || has.has(s) || !seen(s)) continue; let L = null; for (const l of s.labs) if (S.bitOn("L", i, l.n) && !gone(l.pid, y) && !l.nb && l.kind !== "spot height" && (!L || tier(l) < tier(L) || (tier(l) === tier(L) && l.weight > L.weight))) L = l;
     if (!L || lets(op, L) < .5 || !faced(L.win, L.P[0], L.P[1])) continue; const k = PEAK.test(L.kind) && L.fs < 8.8 ? 3 : tier(L); if (only ? !only.pids.has(L.pid) && !only.places.has(norm(L.text)) && !only.places.has(norm(L.place)) : !must.has(L.pid) && r >= REACH[k]) continue; put(s, L, k, null, d.o); if (heads.has(norm(L.text))) out[out.length - 1].head = true; }
   return out.sort((a, b) => a.rank - b.rank || (b.L ? b.L.weight : 1e9) - (a.L ? a.L.weight : 1e9));
 }
@@ -444,7 +459,7 @@ const stem = t => norm(t).replace(/^(land of (the )?)?(people of (the )?)?/, "")
 
 export function labelsOf(y, c) {                             // the map's names that could stand at a camera, the most important first
   if (set.mode === "off") return []; const op = ops(c, y), z = c.w / c.cw, all = set.mode === "all", i = S.nameRow(y), fr = S.fresh(y) && !all, close = fr && (S.VIEW(c.view) && (/^(galilee|jerusalem|city)$/.test(c.view) || S.inActs(y))), Z = sizes(), h = c.w * c.ch / c.cw / 2, out = [];
-  for (let L of LAB) { if (lets(op, L) < .5 || !faced(L.win, L.P[0], L.P[1])) continue; if (Math.abs(L.P[0] - c.x) > c.w / 2 + 40 * z || Math.abs(L.P[1] - c.y) > h + 40 * z) { const b = L.parts[0] && L.parts[0].path && alongBox(L); if (!b || b[2] < c.x - c.w / 2 || b[0] > c.x + c.w / 2 || b[3] < c.y - h || b[1] > c.y + h) continue; }   // (a name along its own water: anywhere on that line)
+  for (let L of LAB) { if (gone(L.pid, y)) continue; if (lets(op, L) < .5 || !faced(L.win, L.P[0], L.P[1])) continue; if (Math.abs(L.P[0] - c.x) > c.w / 2 + 40 * z || Math.abs(L.P[1] - c.y) > h + 40 * z) { const b = L.parts[0] && L.parts[0].path && alongBox(L); if (!b || b[2] < c.x - c.w / 2 || b[0] > c.x + c.w / 2 || b[3] < c.y - h || b[1] > c.y + h) continue; }   // (a name along its own water: anywhere on that line)
     if (c.only && (/^\d+$/.test(L.text) || (c.only.q > 2.8 ? /^(spot height|spring|other|plain|mountain|range|wilderness)$/ : /^(spot height|spring|other|plain)$/).test(L.kind) || (!(L.pid && c.only.pids.has(L.pid)) && !c.only.places.has(norm(L.text)) && !c.only.places.has(norm(L.place))))) continue;
     if (all ? L.role !== "main" : !S.bitOn("L", i, L.n)) continue; if (!all && (L.kind === "spot height" || L.nb)) continue; if (fr && !S.keptFresh(L, y)) continue;
     let k = L.T[2] / z, px = L.fs * k; if (!all && px < (L.caps ? 9 : 10)) continue; if (all && px < 3) continue; if (op.at && !all && NUMBER.test(L.text)) { L = L.full ??= LAB.find(l => l.pid === L.pid && l.sym && !NUMBER.test(l.text)) || 0; if (!L) continue; k = L.T[2] / z; px = L.fs * k; }   // (a town the drawing only numbers, brought near by the reader: by its name, where another drawing has it) if (!op.at && op.read === false && L.win === "o" && !all) continue; if (op.acts && L.wet && L.lead) continue;
@@ -524,19 +539,25 @@ function* finer(F, y, {out, named, D, soft}) {
   const fr = S.fresh(y), fs = sizes().anchor * (fr ? 1 : .92), WET = {i: true, c: INK, wet: true}, LOOKS = {town: {b: true, c: INK}, peak: {i: true, c: STYLE.Lheight.c}, spring: WET, river: WET, water: WET, valley: {i: true, c: STYLE.Lregion.c, sp: .6}}, Z1 = F.z / .35;
   const peaks = new Set(out.filter(r => r.lab && PEAK.test(r.lab.kind)).map(r => bare(r.name))), spots = out.filter(r => r.P && !(r.lab && !r.lab.sym)).map(r => r.P), at = (L, P, d) => L.some(q => Math.hypot(q[0] - P[0], q[1] - P[1]) < d), marks = D.map(d => [d.s.x, d.s.y]), row = S.nameRow(y), lit = new Set(LAB.filter(l => l.pid && S.bitOn("L", row, l.n)).map(l => l.pid)); let n = 0;
   for (const e of MORE) {
-    if (y < e.a || (e.g && !fr && !lit.has(e.pid))) continue; const nm = norm(e.t), p = F.scr(e.x, e.y), on = F.onMap(p, 6); if (!on && !e.line) continue;
+    const k = fr ? e.w ?? 1 : 1; if (!k || y < e.a || (e.g && !fr && !lit.has(e.pid)) || gone(e.pid, y)) continue; const nm = norm(e.t), p = F.scr(e.x, e.y), on = F.onMap(p, 6); if (!on && !e.line) continue;
     if ((e.pid && named.has(e.pid)) || (e.k === "peak" ? peaks.has(bare(e.t)) || (named.has(nm) && CITY.seen(F.c, y)) : e.k !== "town" ? named.has(nm) : !e.pid && named.has(nm))) continue; if (e.s && at(spots, e.P, .5)) continue;
     const r0 = !e.s ? 0 : e.k === "peak" ? 5 : e.s.r / .35 * Math.min(1, 1 / Z1) + 1; if (e.s && (F.names.some(v => hit(v.b, [p[0], p[1], p[0], p[1]], r0)) || F.rounds.some(r => Math.hypot(p[0] - r[0], p[1] - r[1]) < Math.min(r[2], 12)))) continue;
     const st = LOOKS[e.k], size = fs * (e.k === "town" ? 1 : .95), halo = st.wet ? null : {w: st.b ? 2.6 : 2, a: st.b ? .85 : .75}, run = {t: e.t, size, b: !!st.b, i: !!st.i, sp: st.sp || 0, c: st.c}, B = blockOf([{runs: [run, ...(e.cf ? [{...run, t: "*", size: size * .8}] : [])], fs: size, lh: size, halo}, ...(e.f && !fr ? [{runs: [{t: e.f, size: size * .76, fig: true, c: st.c}], fs: size * .76, lh: size * .86, halo: H.note}] : [])]);
     const key = "l:" + e.id, how = "j" + size.toFixed(1) + (fr ? "f" : ""), k0 = F.keep(key, e.t, {lines: {way: 2, jl: 1}}); let r = k0 && k0.lab === e.lab && k0.how === how ? k0 : null;
-    if (!r && e.line) r = alongLine(F, e.line, run, halo);
+    if (!r && e.line) r = (e.t === "the Jordan" && nextTo(F, e.line, B)) || alongLine(F, e.line, run, halo);
     else if (!r && e.k === "valley") r = centredAt(F, e.P, B, NEAR, {n: 5, lines: {way: 3, jl: 3}, test: b => F.wet(b) < .05});
     else if (!r && !e.s) r = centredAt(F, e.P, B, NEAR, {n: 5, lines: {way: 3, jl: 3}});
     else if (!r) { const o = {r: r0, n: 5, edge: 4, lines: {way: 3, jl: 3}}; r = beside(F, e.P, B, {...o, sides: [[1, 0], [-1, 0]]}) || e.k !== "spring" && onLeader(F, e.P, B, {...o, dirs: RIGHT, cross: ["way", "jl"], from: r0 + 1.6, lengths: [14, 22, 32]}); }
-    const mark = () => { if (!e.s || at(marks, e.P, .5)) return; D.push({s: e.s, o: 1}); marks.push(e.P); F.dot(p, r0); };
+    const mark = () => { if (!e.s || at(marks, e.P, .5)) return; D.push({s: e.s, o: k}); marks.push(e.P); F.dot(p, r0); };
     if (!r) { if (fr && e.k !== "spring" && !(e.k === "peak" && at(marks, e.P, 9 * F.z))) mark(); if (++n % 6 === 0) yield; continue; }
-    Object.assign(r, {kind: "label", key, pid: e.pid, name: e.t, lab: e.lab, how, sym: e.s}); out.push(r); for (const b of r.boxes || [r.b]) F.add(b, b === (r.boxes || [r.b])[0] ? r.segs || [] : [], soft(r)); mark(); if (e.s) spots.push(e.P); if (e.pid) named.add(e.pid); if (e.k !== "town") named.add(nm); if (e.k === "peak") peaks.add(bare(e.t)); yield;
+    Object.assign(r, {kind: "label", key, pid: e.pid, name: e.t, lab: e.lab, how, sym: e.s, o1: k}); out.push(r); for (const b of r.boxes || [r.b]) F.add(b, b === (r.boxes || [r.b])[0] ? r.segs || [] : [], soft(r)); mark(); if (e.s) spots.push(e.P); if (e.pid) named.add(e.pid); if (e.k !== "town") named.add(nm); if (e.k === "peak") peaks.add(bare(e.t)); yield;
   }
+}
+function nextTo(F, line, B) {                                // the Jordan seen near: its name level beside it, where it runs clear of the lakes
+  const Q = []; for (let i = 0; i < line.length; i++) { const q = line[i], p = F.scr(q[0], q[1]); if (F.onMap(p, 40) && ![-12, -6, 0, 6, 12].some(a => [-12, -6, 0, 6, 12].some(b => isWater(q[0] + a, q[1] + b)))) Q.push([q, Math.abs(p[1] - F.H / 2)]); }
+  const P = line.map(q => F.scr(q[0], q[1])), off = b => !P.some(p => p[0] > b[0] - 5 && p[0] < b[2] + 5 && p[1] > b[1] - 5 && p[1] < b[3] + 5) && F.wet(b, 2) < .02; Q.sort((a, b) => a[1] - b[1]);
+  for (const lines of [{way: 5, jl: 6}, {way: 2, jl: 3}]) for (const [q] of Q) { const r = centredAt(F, q, B, [1, -1].flatMap(s => [9, 13, 18].map(g => [s * (B.w / 2 + g), 0])), {n: 5, lines, test: off}); if (r) return Object.assign(r, {fixed: true}); }
+  return null;
 }
 function alongLine(F, line, run, halo) {                     // a river's name by its own course, where it runs across the map, reading left to right
   const fs = run.size, W = widthOf(run.t, run), runs = []; let g = null; for (const q of line) { const p = F.scr(q[0], q[1]); if (F.onMap(p, 12) && inNear(q[0], q[1])) (g ||= (runs.push([]), runs[runs.length - 1])).push(p); else g = null; }
