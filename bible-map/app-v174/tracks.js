@@ -26,12 +26,13 @@ const square = open => { const c = document.createElement("canvas"), n = 48; c.w
 const pieces = d => { const out = []; for (const m of String(d || "").split("M").slice(1)) { const n = m.match(/-?[\d.]+/g).map(Number), p = []; for (let i = 0; i + 1 < n.length; i += 2) p.push([n[i], n[i + 1]]); if (p.length > 1) out.push(p); } return out; };
 
 // ---- the moves of Jesus: the newest leg the strongest, each before it half
-export const jStr = m => Math.max(.1, .6 / 2 ** m);
+export const jStr = m => Math.max(.1, 1 / 2 ** m);
 export const jLegs = (i, from = -1) => { const L = []; for (let m = 0; m < WAKE; m++) { const j = i - m; if (j < 1 || j <= from) break; L.push({j, p: S.JS[j - 1], q: S.JS[j], m, o: (WAKE - m) / WAKE, s: jStr(m)}); } return L; };
 export const jName = s => ({name: S.placeName(s.pid, s.place, s.a), pid: s.pid, px: s.px, r: 2.6, fig: s.figure || "", cf: failsText(s)});
 const failsText = s => { const d = s.ob && S.T.places.sites[s.ob]; return !!(d && d.cf); };
 export function jesusMarks(i, M, from) {
   const L = jLegs(i, from), seen = new Map(), put = (s, o) => { if (o > 0 && !seen.has(s.pid)) seen.set(s.pid, {s, o}); };
+  for (const l of L) M.set("jk" + l.j, {layer: "fire", o: l.s * .7, make: () => ({kind: "line", pts: [l.p.px, l.q.px], w: 4.2, color: rgba(PALE), u: 1})});   // the pale bed of the dashed line, so that it stands out from the ground (the owner, 01/02/2027)
   for (const l of L) M.set("jl" + l.j, {layer: "tracks", o: l.s, make: () => ({kind: "line", pts: [l.p.px, l.q.px], w: 1.5, dash: [6, 4], color: rgba(CRIMSON), u: 1})});
   if (i >= 0) put(S.JS[i], 1); for (const l of L) { put(l.q, l.o); put(l.p, l.o - 1 / WAKE); }
   for (const [pid, {s, o}] of seen) M.set("js" + pid, {layer: "stops", o, make: () => dot(s.px, 2.25, CRIMSON, s.open)});

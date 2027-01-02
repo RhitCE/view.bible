@@ -256,7 +256,7 @@ function* jesus(P, j) {
   if (P.astray || q.view !== P.view || !held(P, p) || !held(P, q)) { const b = yield* turn(P, {view: q.view, cam: fit(S.viewRect(q.view)), ms: FLY()}); yield* put(P, b); }
   { const d = P.marks.get("jd"); if (d && d.to && d.to !== p.px) { const b = open(P), t = d.o ? fade(400) : 1; b.to(d.a, {x: p.px[0], y: p.px[1]}, 0, t, "power1.inOut"); b.until(t); yield* put(P, b); } if (d) d.to = q.px; }   // (from the temple, back to the stop its line starts from)
   const z = P.cam.w / cam.cw, T1 = legMs([Math.hypot(q.px[0] - p.px[0], q.px[1] - p.px[1]) / z]), disc = P.marks.get("jd"), b = yield* turn(P, {y: q.a, set: {js: j}, move: true, when: (key, w) => key === "p:" + q.pid || key === "js" + q.pid ? T1 + 100 : null});
-  const line = P.marks.get("jl" + j); b.own(0, T1); if (line) { line.a.u = 0; b.to(line.a, {u: 1}, 0, T1, "none"); } if (disc) { b.to(disc.a, {o: 1}, 0, 150); disc.o = 1; b.to(disc.a, {x: q.px[0], y: q.px[1]}, 0, T1, "none"); disc.at = q.px; } b.call(legDone(P.m), T1);
+  const line = P.marks.get("jl" + j); b.own(0, T1); for (const m of [line, P.marks.get("jk" + j)]) if (m) { m.a.u = 0; b.to(m.a, {u: 1}, 0, T1, "none"); } if (disc) { b.to(disc.a, {o: 1}, 0, 150); disc.o = 1; b.to(disc.a, {x: q.px[0], y: q.px[1]}, 0, T1, "none"); disc.at = q.px; } b.call(legDone(P.m), T1);
   const n = short() ? null : S.T.events.moves[q.ev]; let t = 0; if (n) t = yield* noteUp(P, b, 60, n, p.px, {path: [p.px, q.px], keep: [q.px], from: 4}); b.len = T1 + after(); yield* put(P, b);
   const v = S.jesusRest(j); if (v !== P.view) { yield* gate(P); const d = yield* turn(P, {view: v, cam: fit(S.viewRect(v)), ms: FLY()}); yield* put(P, d); }
 }

@@ -20,14 +20,16 @@ function letters(ctx, t, x, y, sp, stroke) {       // letters set one by one whe
   a.forEach((c, i) => { const at = x + ctx.measureText(s).width + sp * i; stroke ? ctx.strokeText(c, at, y) : ctx.fillText(c, at, y); s += c; });
 }
 export const figs = {only: false, seen: false};     // a name's figure (a run with fig) is left out as the name is drawn and drawn alone on a picture of its own, so that it can fade by itself
+export const halos = {only: null};                  // a name on dark ground (names.js, tone) is drawn twice: "glow", its glow alone, and "rest", all but the edge the glow stands in place of
+const GLOW = 7, passes = (halo, h, i) => halos.only === "glow" ? (halo && halo.g ? [h] : []) : halo && !(halos.only && halo.g) ? [h, i] : [i], edge = (ctx, halo) => { const g = halos.only === "glow"; ctx.lineJoin = "round"; ctx.lineWidth = g ? GLOW : halo.w; ctx.strokeStyle = halo.c || HALO; ctx.globalAlpha = g ? 1 : halo.a; };
 export function drawRuns(ctx, runs, x, y, halo) {  // one line, its halo first: x its left, y its baseline
-  for (const pass of halo ? ["halo", "ink"] : ["ink"]) {
+  for (const pass of passes(halo, "halo", "ink")) {
     let at = x;
     for (const r of runs) {
       if (r.fig) figs.seen = true; if (!!r.fig !== figs.only) { at += widthOf(r.t, r); continue; }
       ctx.font = fontOf(r); const sp = r.sp || 0;
       if (SPACED) ctx.letterSpacing = sp + "px";
-      if (pass === "halo") { ctx.lineJoin = "round"; ctx.lineWidth = halo.w; ctx.strokeStyle = halo.c || HALO; ctx.globalAlpha = halo.a;
+      if (pass === "halo") { edge(ctx, halo);
         SPACED || !sp ? ctx.strokeText(r.t, at, y) : letters(ctx, r.t, at, y, sp, true); }
       else { ctx.fillStyle = r.c || INK; ctx.globalAlpha = r.a ?? 1;
         SPACED || !sp ? ctx.fillText(r.t, at, y) : letters(ctx, r.t, at, y, sp, false); }
@@ -60,8 +62,8 @@ export function alongPath(ctx, t, r, pts, u, halo, dy = 0) {
   const a = [...t]; let s = "";
   const set = a.map((c, i) => { const cw = widthOf(c, {...r, sp: 0}), x0 = widthOf(s, {...r, sp: 0}) + (r.sp || 0) * i; s += c; const m = s0 + x0 + cw / 2, p = at(m), q = at(m - cw / 2), z = at(m + cw / 2);
     return [c, p[0], p[1], Math.atan2(z[1] - q[1], z[0] - q[0]) || p[2]]; });
-  for (const pass of halo ? [0, 1] : [1]) for (const [c, x, y, g] of set) { ctx.save(); ctx.translate(x, y); ctx.rotate(g);
-    if (!pass) { ctx.lineJoin = "round"; ctx.lineWidth = halo.w; ctx.strokeStyle = halo.c || HALO; ctx.globalAlpha = halo.a; ctx.strokeText(c, 0, dy); } else { ctx.fillStyle = r.c || INK; ctx.globalAlpha = r.a ?? 1; ctx.fillText(c, 0, dy); }
+  for (const pass of passes(halo, 0, 1)) for (const [c, x, y, g] of set) { ctx.save(); ctx.translate(x, y); ctx.rotate(g);
+    if (!pass) { edge(ctx, halo); ctx.strokeText(c, 0, dy); } else { ctx.fillStyle = r.c || INK; ctx.globalAlpha = r.a ?? 1; ctx.fillText(c, 0, dy); }
     ctx.restore(); }
   ctx.textAlign = "left";
 }

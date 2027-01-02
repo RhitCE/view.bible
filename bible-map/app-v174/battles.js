@@ -17,7 +17,7 @@ const colour = s => s === "red" || s === RED ? RED : BLUE, round = v => Math.rou
 let ALL = [], PRE = null;
 
 // ---- the places of a step: where each lies, its name in its year, the map's own lettering for it
-const LET = {town: {b: true, c: "#1f150b", h: {w: 1.6, a: .9}, sp: -.03}, mount: {i: true, c: "#34281c", h: {w: 1.3, a: .85}, sp: -.03}, site: {i: true, c: "#2a1f14", h: {w: 1.3, a: .85}, sp: -.03}, land: {c: "#5c3f22", h: {w: 2.2, a: .55}, sp: .13, caps: true}};
+const LET = {town: {b: true, c: "#1f150b", h: {w: 1.6, a: .9}, sp: -.03}, mount: {i: true, c: INK, h: {w: 1.3, a: .85}, sp: -.03}, site: {i: true, c: "#2a1f14", h: {w: 1.3, a: .85}, sp: -.03}, wild: {i: true, c: "#5c3f22", h: {w: 2.2, a: .55, g: 1}, sp: .16}, land: {c: "#5c3f22", h: {w: 2.2, a: .55, g: 1}, sp: .13, caps: true}};
 const sites = new Map();
 function siteOf(pid) {                                       // the map's own dot for it where it has one, so the marks stand on the dot
   if (!pid) return null; if (sites.has(pid)) return sites.get(pid); const d = S.dotOf(pid); let p = null;
@@ -25,8 +25,8 @@ function siteOf(pid) {                                       // the map's own do
   const r = d && (!p || far(d, p) < 12) ? d : p; sites.set(pid, r); return r;
 }
 function kindOf(pid, n) {
-  const l = N.LAB.find(l => l.pid === pid && l.kind), k = l ? l.kind : ""; if (k === "settlement") return "town"; if (/mountain|hill|range|peak/.test(k)) return "mount"; if (/region|land|country|people|kingdom/.test(k)) return "land"; if (k) return "site";
-  if (/^(mount |the mount|the hill|hill of|the mountains? )/i.test(n)) return "mount"; if (/\b(valley|waters|well|spring|plain|wilderness|sea|river|brook|pass|rock|forest|winepress|pool|fountain|field)\b/i.test(n)) return "site";
+  const l = N.LAB.find(l => l.pid === pid && l.kind), k = l ? l.kind : ""; if (k === "settlement") return "town"; if (/mountain|hill|range|peak/.test(k)) return "mount"; if (/region|land|country|people|kingdom/.test(k)) return "land"; if (/wilderness|plain|valley/.test(k)) return "wild"; if (k) return "site";
+  if (/^(mount |the mount|the hill|hill of|the mountains? )/i.test(n)) return "mount"; if (/\b(valley|plain|wilderness)\b/i.test(n)) return "wild"; if (/\b(valley|waters|well|spring|plain|wilderness|sea|river|brook|pass|rock|forest|winepress|pool|fountain|field)\b/i.test(n)) return "site";
   return /^(the )?(land|country|region|inheritance|cities) of\b/i.test(n) || /^(moab|edom|ammon|syria|aram|syria of damascus)$/i.test(n) ? "land" : "town";
 }
 function place(id, y) {
@@ -64,7 +64,8 @@ function clip(pts, X0, Y0, X1, Y1) {                         // the longest run 
   let best = null, run = null; const end = () => { if (run && (!best || run.length > best.length)) best = run; run = null; }; pts.forEach((p, i) => { if (inn(p)) { if (!run) run = i ? [edge(p, pts[i - 1])] : []; run.push(p); } else if (run) { run.push(edge(pts[i - 1], p)); end(); } }); end(); return best && best.length > 1 ? best : null;
 }
 const nameBlock = (p, fs, split) => { const L = LET[p.kind], t = L.caps ? p.name.toUpperCase() : S.titled(p.name); return N.blockOf((split ? N.two(t) : [t]).map(t => ({runs: [{t, size: fs, b: L.b, i: L.i, c: L.c, sp: L.sp * fs}], fs, lh: fs * 1.12, caps: L.caps, halo: L.h}))); };
-const armyBlock = t => { const fs = N.sizes().anchor * .92, row = r => N.blockOf([{runs: [r], fs: r.size, lh: r.size * 1.3, caps: true, halo: N.H.land}]); return N.roomy(row(N.look("people", t)), row({t, size: fs, i: true, sp: fs * .1, c: INK})); };
+// an army's name: Israel and those who lead it blue, as its household is; another people orange, as the peoples are
+const armyBlock = (t, side) => { const fs = N.sizes().anchor * .92, row = r => N.blockOf([{runs: [r], fs: r.size, lh: r.size * 1.3, caps: true, halo: N.H.land}]); return N.roomy(row(N.look("people", t)), row({t, size: fs, i: true, sp: fs * .1, c: side === "red" ? "#8f4e12" : "#1b3370"})); };
 const markBlock = (t, c) => N.blockOf([{runs: [{t, size: 12, i: true, sp: 1.3, c}], fs: 12, lh: 14, caps: true, halo: {w: 2.8, a: 1}}]);
 // the spots about a place, for words D px from it: right, left, under, over, then the corners
 const level = (D, B) => { const m = (B.top - B.bot) / 2; return [[D, m, 1], [-D, m, -1]]; }, askew = (D, B) => { const k = D * .74; return [[k, -k - B.bot, 1], [k, k + B.top, 1], [-k, -k - B.bot, -1], [-k, k + B.top, -1]]; };   // a town's name before the Gospels: right of its ring, else left; then by its corners
@@ -112,11 +113,11 @@ function layout(P, sc, g) {
   if (!off) for (const h of here) {                          // the places' names, each beside its ring; one the map letters already keeps its own where no ring stands
     const pl = place(bt.steps[h.k].to, P.y); if (!pl) continue; const std = g.stay && [...P.base.values()].find(i => i.pid === pl.pid && (i.kind === "stop" || i.kind === "jname" || i.kind === "label" || i.kind === "anchor")); if (std && (std.kind === "stop" || std.kind === "jname" || !gap(h.p))) { hold.push(std.key); continue; }
     if (atCamp(h.p) && T.standing(P)) continue; let it = null, B; for (const split of /\s\S+\s/.test(pl.name) ? [false, true] : [false]) { B = nameBlock(pl, sc.fs, split); if (N.early(P.y)) B = N.roomy(nameBlock(pl, N.townSize(), split), B); const D = (gap(h.p) || 2.25) + 4, w = R.words(h.p, B, N.early(P.y) ? [level(D, B), level(D + 12, B), askew(D, B), askew(D + 14, B), level(D + 26, B)] : [0, 14, 28].map(e => about(D + e, B)), G && (b => N.elsewhere(G, b, pl.name))); if (w && (!it || (it.w.c && !w.c) || (w.c || 0) < (it.w.c || 0))) it = {B, w}; if (it && !it.w.c) break; }
-    if (!it) continue; const o = N.setAt(h.p, it.B, it.w.x, it.w.y, it.w.al, {pid: pl.pid, name: S.titled(pl.name), key: "b:" + pl.pid, kind: "town"}); o.b = it.w.b; if (pl.kind === "town" && !own1(h.p, pl.pid)) o.mark = {r: 2.25, fill: INK}; R.box(o.b); pids.add(pl.pid); pids.add(N.norm(pl.name)); for (const l of N.LAB) if (l.pid === pl.pid) pids.add(N.norm(l.text)); stands.set(h.key, {it: o, first: h.k, now: h.old || labs.some(l => l.L.pid === pl.pid)}); }
+    if (!it) continue; const o = N.setAt(h.p, it.B, it.w.x, it.w.y, it.w.al, {pid: pl.pid, name: S.titled(pl.name), key: "b:" + pl.pid, kind: "town"}); o.b = it.w.b; N.tone(F, o); if (pl.kind === "town" && !own1(h.p, pl.pid)) o.mark = {r: 2.25, fill: INK}; R.box(o.b); pids.add(pl.pid); pids.add(N.norm(pl.name)); for (const l of N.LAB) if (l.pid === pl.pid) pids.add(N.norm(l.text)); stands.set(h.key, {it: o, first: h.k, now: h.old || labs.some(l => l.L.pid === pl.pid)}); }
   for (const r of keepOff) if (!R.H.names.some(n => N.hit(n.b, r.b, 2))) R.each(F => F.add(r.b, r.segs, {hard: true, bt: true}));
   for (let k = g.from; k < g.to; k++) { const q = steps[k]; if (q && q.to) q.num = R.number([...(q.pts && q.pts.length > 2 ? numBy(q.pts, z) : []), ...numRing(q.to, gap(q.to) || (atCamp(q.to) ? camp.r : 6), z)]); }
   const at = new Map(); if (!off && bt.name) for (let k = Math.max(0, g.from - 1); k < g.to; k++) { const s = bt.steps[k], p = W.to[k]; if (!p || s.to === "camp" || own(s) !== side || !inV(p)) continue; const key = p.map(v => v.toFixed(1)).join(); let a = at.get(key);
-    if (!a) { const B = armyBlock(bt.name), D = Math.max(ARMY, gap(p)) + 6, w = R.words(p, B, [0, 16, 32, 48].map(e => about(D + e, B))); if (w) { a = N.setAt(p, B, w.x, w.y, w.al, {name: bt.name, key: "army", kind: "army"}); a.b = w.b; R.box(a.b); } at.set(key, a || null); } if (steps[k]) steps[k].army = a; else if (k === g.from - 1) L.was = a && {p, a}; }
+    if (!a) { const B = armyBlock(bt.name, bt.side), D = Math.max(ARMY, gap(p)) + 6, w = R.words(p, B, [0, 16, 32, 48].map(e => about(D + e, B))); if (w) { a = N.setAt(p, B, w.x, w.y, w.al, {name: bt.name, key: "army", kind: "army"}); a.b = w.b; N.tone(F, a); R.box(a.b); } at.set(key, a || null); } if (steps[k]) steps[k].army = a; else if (k === g.from - 1) L.was = a && {p, a}; }
   Object.assign(L, {stands, hold, pids, ringed}); return done(L);
 }
 const done = L => { L.block = {boxes: L.R.boxes, segs: L.R.segs, rounds: L.R.rounds, pids: L.pids || new Set()}; return L; };

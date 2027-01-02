@@ -26,17 +26,18 @@ export function start(node, story) {
   const src = {}, lay = [{id: "paper", type: "background", paint: {"background-color": "#e4dac4"}}];
   for (const k of SETS) {
     const [x, y, w, h] = RECT[k], a = lngLat(x, y + h), b = lngLat(x + w, y);
-    src["g_" + k] = {type: "raster", tiles: [at("../../img/ground/") + k + "/{z}/{x}/{y}.webp"], tileSize: tileSize(), minzoom: Z[k][0], maxzoom: Z[k][1], bounds: [a[0], a[1], b[0], b[1]]};
+    src["g_" + k] = {type: "raster", tiles: [at("../../img/ground/") + k + "/{z}/{x}/{y}.webp" + DRAWN], tileSize: tileSize(), minzoom: Z[k][0], maxzoom: Z[k][1], bounds: [a[0], a[1], b[0], b[1]]};
     if (!BOX[k] && k !== "c") lay.push({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 1, "raster-resampling": "linear"}});
   }
   src.borders = {type: "geojson", data: at("../../story/borders.json") + (ver ? "?" + ver : ""), promoteId: "sk", tolerance: .25, buffer: 32, maxzoom: 10};
   const line = (id, w, c, o, extra) => ({id, type: "line", source: "borders", layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": c, "line-width": w, "line-opacity": o, ...extra}});
+  const LAND = ["!", ["has", "shore"]];                      // no border along water: those runs are for the mark round a land the reader has chosen
   lay.push({id: "areas", type: "background", paint: {"background-opacity": 0}},
     ...Object.keys(BOX).map(k => ({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 0, "raster-resampling": "linear"}})), {id: "g_c", type: "raster", source: "g_c", paint: {"raster-fade-duration": 0, "raster-opacity": 0, "raster-resampling": "linear"}},   // over the lands' colours, under their borders
     line("chosen", 5, "#000000", ["case", ["boolean", ["feature-state", "chosen"], false], .45, 0], {"line-blur": 3}),
-    line("pulse2", 7, ["get", "c"], ["*", .22, ["number", ["feature-state", "p"], 0]]), line("pulse1", 2.4, ["get", "c"], ["*", .7, ["number", ["feature-state", "p"], 0]]),
-    line("borders", 1.3, ["get", "c"], ["*", .9, ["number", ["feature-state", "o"], 0]]),
-    {id: "delta-rivers", type: "line", source: "deltarivers", layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#72939b", "line-width": ["get", "w"], "line-opacity": .78}},   // the Delta's branches, sharp over the yellow
+    {...line("pulse2", 7, ["get", "c"], ["*", .22, ["number", ["feature-state", "p"], 0]]), filter: LAND}, {...line("pulse1", 2.4, ["get", "c"], ["*", .7, ["number", ["feature-state", "p"], 0]]), filter: LAND},
+    {...line("borders", 1.3, ["get", "c"], ["*", .9, ["number", ["feature-state", "o"], 0]], {"line-offset": ["number", ["get", "off"], 0]}), filter: LAND},   // (off: two lands that meet, their lines side by side)
+    {id: "delta-rivers", type: "line", source: "deltarivers", layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": "#98bccc", "line-width": ["get", "w"], "line-opacity": .78}},   // the Delta's branches, sharp over the yellow
     {id: "cover", type: "raster", source: "cover", paint: {"raster-fade-duration": 0, "raster-opacity": 0}});
   src.deltarivers = {type: "geojson", data: at("../../story/delta-rivers.json") + (ver ? "?" + ver : ""), tolerance: .2, maxzoom: 12};
   src.cover = coverSource();
@@ -47,6 +48,7 @@ export function start(node, story) {
   return ready;
 }
 const tileSize = () => Math.max(128, Math.round(512 / (devicePixelRatio * Math.SQRT2)));
+const DRAWN = "?2";                                          // the ground as last drawn: counted up when its pieces change, so that no browser keeps the old ones
 const asked = new Set(), piece = (url, type) => { if (type !== "Tile") return; asked.add(url); return {url, headers: {Accept: "*/*"}}; };   // a piece of the ground asked for with a header of its own is unpacked beside the page's work; without one the engine unpacks it in the page's own time and the movement waits
 export const map = () => engine;
 
@@ -147,7 +149,7 @@ export function ahead(c) {
   const z = zoomOf(c.w / cam.cw), w2 = c.w / 2, h2 = w2 * cam.ch / cam.cw;
   for (const k of SETS) { if (z < since(k)) continue; const Q = Math.max(Z[k][0], Math.min(Z[k][1], Math.round(z + Math.log2(512 / tileSize())))), side = SHEET.side / 2 ** Q, [x, y, w, h] = RECT[k], X = v => Math.floor((v - SHEET.x) / side), Y = v => Math.floor((v - SHEET.y) / side), base = at("../../img/ground/") + k + "/" + Q + "/";
     const i0 = X(Math.max(c.x - w2, x)), i1 = X(Math.min(c.x + w2, x + w) - .01), j0 = Y(Math.max(c.y - h2, y)), j1 = Y(Math.min(c.y + h2, y + h) - .01);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const u = base + i + "/" + j + ".webp"; if (!asked.has(u)) { asked.add(u); want.push(u); } } }
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const u = base + i + "/" + j + ".webp" + DRAWN; if (!asked.has(u)) { asked.add(u); want.push(u); } } }
   call();
 }
 function call() { while (busy < 8 && want.length) { const u = want.shift(); busy++; fetch(u, {priority: "low"}).then(r => r.blob()).catch(() => asked.delete(u)).then(() => { busy--; call(); }); } }
@@ -195,7 +197,18 @@ export async function loadWater() {
   await Promise.all(Object.entries(W).map(async ([k, v]) => { const im = new Image(); im.src = at(`../../story/water-${k}.png`); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
     const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, b = new Uint8Array(c.width * c.height); for (let i = 0; i < b.length; i++) b[i] = d[i * 4] > 127 ? 1 : 0;
     wet.push({r: v.rect, f: v.f, w: c.width, h: c.height, b}); }));
-  wet.sort((a, b) => a.f - b.f);
+  wet.sort((a, b) => a.f - b.f); await loadQuiet();
+}
+// how light the ground is at a point, and how much it varies there, in the drawing seen at a camera (story/quiet.json, made by tools/make_quiet.py)
+const calm = [], GROUNDS = ["t", "o", "m", "n", "j", "k"];
+async function loadQuiet() {
+  try { const q = ver ? "?" + ver : "", W = await (await fetch(at("../../story/quiet.json" + q))).json();
+    await Promise.all(Object.entries(W).map(async ([k, v]) => { const im = new Image(); im.src = at(`../../story/quiet-${k}.png${q}`); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0); calm.push({...v, n: GROUNDS.indexOf(k), k, w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data}); }));
+    calm.sort((a, b) => b.n - a.n); } catch (e) { console.error(e); }   // (without it every name stands as on quiet ground)
+}
+export function quiet(x, y, c) {
+  const op = grounds(c), near = 1 - smooth(NIGH[0], NIGH[1], c.w / c.cw / zRef()); if (c.w / c.cw < CLOSE[0]) return null;
+  for (const Q of calm) { const r = Q.rect, o = Q.k === "j" || Q.k === "k" ? near : op[Q.k]; if (o < .5 || x < r[0] || y < r[1] || x > r[0] + r[2] || y > r[1] + r[3]) continue; const i = Math.floor((x - Q.x) / Q.f), j = Math.floor((y - Q.y) / Q.f); if (i < 0 || j < 0 || i >= Q.w || j >= Q.h) continue; const n = (j * Q.w + i) * 4; if (!Q.d[n]) continue; return [Q.d[n] / 2.5, Q.d[n + 1] / 5]; } return null;
 }
 export function isWater(x, y) {
   for (const W of wet) { const i = Math.floor((x - W.r[0]) / W.f), j = Math.floor((y - W.r[1]) / W.f); if (i >= 0 && j >= 0 && i < W.w && j < W.h) return W.b[j * W.w + i] === 1; }

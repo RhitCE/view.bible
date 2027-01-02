@@ -86,7 +86,8 @@ function cost(F, b, segs, at, o, lim = Infinity) {          // (no further than 
 }
 function leadered(F, P, D, w, o) {                           // the paper at the end of a leader: w {sx, sy, L, a}
   const p = F.scr(P[0], P[1]), A = w.a * Math.PI / 180, q = [w.sx * w.L * Math.cos(A), w.sy * w.L * Math.sin(A)]; q[1] = Math.floor(p[1] + q[1]) + .5 - p[1];
-  const r = q[0] + w.sx * LAND, x = round(p[0] + (w.sx > 0 ? r : r - D.w)) - p[0], y = round(p[1] + q[1] - D.h / 2) - p[1], rb = [x, y, x + D.w, y + D.h];
+  const r = q[0] + w.sx * LAND, x = round(p[0] + (w.sx > 0 ? r : r - D.w)) - p[0], y = round(p[1] + q[1] - D.h / 2) - p[1], rb = [x, y, x + D.w, y + D.h], up = D.h / 2 - D.py - D.lh / 2;
+  if (up > 1) { const h = q[1] - up; if (Math.abs(h) >= 12 && Math.abs(h) >= Math.abs(q[0]) * .577 && Math.abs(h) <= Math.abs(q[0]) * 3.8) q[1] = h; else if (Math.abs(h) >= 12 && Math.abs(h) < Math.abs(q[0]) && Math.abs(q[0]) - Math.abs(h) > 0) { q[0] = w.sx * Math.abs(h); q[1] = h; } else { rb[1] += up; rb[3] += up; } }   // (the landing meets the box's first line: the box stands where it did and the leader comes up to it, never under 30 degrees; else the box comes down to the leader)
   const u = (o.from ?? 3.5) / Math.hypot(q[0], q[1]), rs = [[q[0] * u, q[1] * u, q[0], q[1]], [q[0], q[1], w.sx > 0 ? x : x + D.w, q[1]]];
   return {P, rb, rs, b: N.shift(rb, p), segs: rs.map(v => N.shift(v, p))};
 }
@@ -100,9 +101,9 @@ function loose(F, P, D, o) {                                 // on no leader: ov
 export function placeNote(F, P, D, o = {}) {                 // o: {fix, path, keep, from}
   const p = F.scr(P[0], P[1]); o = {...o, lake: isWater(P[0], P[1]), dry: !isWater(P[0], P[1])}; let best = null;
   const test = (w, more = 0) => { const r = leadered(F, P, D, w, o), c = cost(F, r.b, r.segs, p, o, best ? best.cost : Infinity) + (w.sx > 0 ? 60 : 0) + w.L * .5 + more; if (c < Infinity && (!best || c < best.cost - 1e-6)) best = {...r, cost: c}; return c; };
-  if (o.fix) { const c = test({...o.fix}); if (c < 900) return finish(D, best); best = null; }
+  if (o.fix) { const c = test({...o.fix, a: Math.max(30, o.fix.a)}); if (c < 900) return finish(D, best); best = null; }
   for (const L of [70, 56, 84, 42, 104, 128, 150]) for (const a of [60, 45, 30, 75]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) test({sx, sy, L, a});
-  if (!best || best.cost > 700) for (const L of [200, 260, 330]) for (const a of [60, 40, 20]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) test({sx, sy, L, a}, 60);
+  if (!best || best.cost > 700) for (const L of [200, 260, 330]) for (const a of [60, 45, 30]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) test({sx, sy, L, a}, 60);
   if (!best || best.cost > 1500) { const r = loose(F, P, D, o); if (r && (!best || r.cost + 400 < best.cost)) best = r; }
   return best ? finish(D, best) : null;
 }
