@@ -2,13 +2,14 @@
 import * as S from "./story.js";
 import * as M from "./map.js";
 import * as N from "./names.js";
+import * as SPOTS from "./spots.js";
 import * as C from "./clock.js";
 import * as T from "./score.js";
 import * as ui from "./panels.js";
 import * as W from "./controls.js";
 import * as CITY from "./city.js";
 const T0 = performance.now(), F = document.fonts, hash = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-await Promise.all([S.load(), M.loadWater(), F.load("16px Domitian"), F.load("italic 16px Domitian"), F.load("700 16px Domitian")]); N.build(); T.build();
+await Promise.all([S.load(), SPOTS.load(Number.isFinite(+hash.y) ? +hash.y : 0), M.loadWater(), F.load("16px Domitian"), F.load("italic 16px Domitian"), F.load("700 16px Domitian")]); N.build(); T.build();
 await M.start(document.getElementById("map"), {views: S.T.years.views, shapes: S.T.areas.shapes});
 CITY.start(() => T.here.y);
 M.overlay.add("marks", {kind: "circles", each: cb => { const D = CITY.dots([...T.dots()]); N.drawDots(D, M.cam, T.here.y, null, null, cb); N.drawDots(D, M.cam, T.here.y, cb); }});
@@ -18,4 +19,4 @@ ui.on.inView = e => e.px ? inRect(e.px) : !!e.on || !!e.nosite; const inRect = p
 W.start(hash); const y = hash.y != null && Number.isFinite(+hash.y) ? Math.min(S.MAX, Math.max(S.MIN, +hash.y)) : null, later = [];
 T.opening(y ?? S.K[0].a, y != null); C.start(); if (y != null) { T.here.wide = false; T.jump(y, [1, 1, 0]); }
 for (const [f, ok] of [["battles", true], ["pick", true], ["hand", true], ["hts", true], ["startbox", true]]) later.push(import(`./${f}.js`).then(m => m.start && m.start({hash, y})).catch(e => { if (ok) console.error(f, e); }));
-C.later(() => ui.keyOff(T.calm), 5000); await Promise.all(later); await M.settled(); if (T.here.wide) T.early(T.here.y); window.__ready = {ms: Math.round(performance.now() - T0)}; window.__app = {S, M, N, C, T, ui, W};
+C.later(() => ui.keyOff(T.calm), 5000); await Promise.all(later); await M.settled(); if (T.here.wide) T.early(T.here.y); SPOTS.rest(T.here.y); window.__ready = {ms: Math.round(performance.now() - T0)}; window.__app = {S, M, N, C, T, ui, W};

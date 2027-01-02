@@ -1,10 +1,9 @@
-// side.js: the time line down the page's left side, from 1200 px wide and on an iPad on its side: twelve parts of the story, each with its first year; the
-// part the map is in stands open with its events, the one it is at marked. A click sets the map at that year. Under that width
-// the two bars at the foot serve in its place (map.css shows the one or the other).
+// side.js: the time line, the same on every device: twelve parts of the story, each with its first year; the part the map is in
+// stands open with its events, the one it is at marked. A click sets the map at that year.
 import * as S from "./story.js";
 import * as T from "./score.js";
-import {esc, SIDE} from "./panels.js";
-const nav = document.getElementById("tl"), foot = document.querySelector("footer.time"), wide = matchMedia(SIDE), whole = y => Math.floor(y + 1e-6);
+import {esc} from "./panels.js";
+const nav = document.getElementById("tl"), whole = y => Math.floor(y + 1e-6);
 let parts = [], all = [], drawn = [], was = null;
 // a part's line: an event of the map, by its title's first words, shown in other words where they are given; or a year with its own words
 const ev = (t, w) => { const e = S.EV.find(x => x.t === t) || S.EV.find(x => x.t.startsWith(t)); if (!e) { console.error("side.js: no event " + t); return null; } return {y: S.evAt(e), w: w || e.t}; }, at = (y, w, ref) => ({y, w, ref});
@@ -31,5 +30,5 @@ export function start() {
 export function show(y) {                                    // the part and the event the map is at, or is on its way to
   let m = all[0]; for (const l of all) if (l.y <= y + 1e-6) m = l; if (!m || m === was) return; was = m;
   drawn.forEach((q, i) => { const on = i === m.p.i; q.d.classList.toggle("on", on); q.b.setAttribute("aria-expanded", on); q.li.forEach((n, k) => { const o = on && parts[i].L[k] === m; n.classList.toggle("on", o); if (o) n.firstChild.setAttribute("aria-current", "true"); else n.firstChild.removeAttribute("aria-current"); }); });
-  const n = drawn[m.p.i].li[m.p.L.indexOf(m)]; if (wide.matches && foot.scrollHeight > foot.clientHeight) n.scrollIntoView({block: "nearest"});
+  const n = drawn[m.p.i].li[m.p.L.indexOf(m)], head = nav.firstChild; const a = n.offsetTop, b = a + n.offsetHeight, H = nav.clientHeight; if (a < nav.scrollTop + head.offsetHeight) nav.scrollTop = a - head.offsetHeight - 8; else if (b > nav.scrollTop + H) nav.scrollTop = b - H + 8;   // (kept in sight where the line is longer than its room)
 }

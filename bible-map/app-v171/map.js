@@ -17,7 +17,7 @@ export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) /
 
 export const cam = {x: 0, y: 0, w: 1000, cw: 1000, ch: 700, moving: false, free: 0, big: 1, figs: 0};   // the middle and the width of what is seen, map px; the map's box, css px; free: 1 while the reader has the map (hand.js), 0 while the story has; big: how many times their own size the letters and marks are drawn (on a phone, as the reader comes nearer)
 export const overlay = new Overlay(cam);
-let engine = null, views = null, el = null, peek = 0, ready = null;
+let engine = null, views = null, el = null, ready = null;
 const shapes = new Map(), strengths = new Map();             // the areas: their pictures put up as they are first needed
 let areaInfo = {}, pulse = 0, pulseSet = new Set(), chosen = null;
 
@@ -57,13 +57,11 @@ export function measure() {
   Object.assign(el.style, {left: l + "px", top: t + "px", right: "auto", bottom: "auto", width: Math.max(50, Math.floor(r.width - l)) + "px", height: Math.max(50, Math.floor(r.height - t)) + "px"});
   const cw = Math.max(50, el.clientWidth); if (cam.free) cam.w *= cw / cam.cw; cam.cw = cw; cam.ch = Math.max(50, el.clientHeight);   // (the reader's own view keeps its scale in a box of another size)
 }
-export function resize(sheetPeek) {
-  peek = sheetPeek || 0; measure(); if (!engine) return;
+export function resize() {
+  measure(); if (!engine) return;
   if (engine.getPixelRatio() !== devicePixelRatio) engine.setPixelRatio(devicePixelRatio);
   engine.resize(); groundRule();
 }
-export const setPeek = p => { peek = p; };
-export const getPeek = () => peek;
 export const scale = () => cam.cw / (cam.w * cam.big);       // css px to a map px, by the letters' own size
 export const shrunk = () => window.PHONE_DESK ? Math.max(1, Math.min(2.6, innerWidth / (innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)))) : 1;   // how many times the page is made smaller to fit a phone
 export const toScreen = (x, y, c = cam) => [(x - c.x) * cam.cw / c.w + cam.cw / 2, (y - c.y) * cam.cw / c.w + cam.ch / 2];
@@ -71,7 +69,7 @@ export const toMap = (sx, sy, c = cam) => [(sx - cam.cw / 2) * c.w / cam.cw + c.
 
 // ---- the ground: which of its four drawings shows at which scale
 const zRef = () => Math.max(LAND[0] / cam.cw, LAND[1] / cam.ch);
-const ovZ = () => { const r = views.overview.rect; return Math.max(r[2] / cam.cw, r[3] / Math.max(cam.ch - peek, 50)); };
+const ovZ = () => { const r = views.overview.rect; return Math.max(r[2] / cam.cw, r[3] / Math.max(cam.ch, 50)); };
 export const refs = () => ({z: zRef(), o: ovZ()});              // the scales the drawings change at: the land's own view, the overview's
 export function grounds(c = cam) {                           // each drawing's strength for a camera
   const z = c.w / cam.cw / zRef(), s = c.w / cam.cw / ovZ(), h = c.w * cam.ch / cam.cw, O = RECT.o, e = 113.39;
@@ -96,16 +94,16 @@ function sharp(cx, cy, w) {                                  // a resting view s
   if (!k) return null; const need = d * cam.cw / w, D = LEVELS.map(p => p / DOTS[k]).filter(v => v <= need * (1 + 1e-9)).pop(); return D && need / D <= 1.25 ? d * cam.cw / D : null;
 }
 export function fit(r) {                                     // the camera that holds a view, kept on the ground
-  const cw = cam.cw, ch = cam.ch, H = Math.max(ch - peek, 50), World = views.world.rect, V = views.overview.rect;
+  const cw = cam.cw, ch = cam.ch, H = Math.max(ch, 50), World = views.world.rect, V = views.overview.rect;
   let w = Math.max(r[2] / cw, r[3] / H) * cw;
   if (r.wide) w = Math.max(w, r.wide * cw);
   let lim = Infinity;
   if (r.inside) { lim = Math.min(World[2], World[3] * cw / H); w = Math.min(w, lim); }
-  if (!peek && ch > cw * 1.5 && r[3] <= World[3]) { lim = Math.min(lim, World[3] * cw / ch); w = Math.min(w, lim); }
+  if (ch > cw * 1.5 && r[3] <= World[3]) { lim = Math.min(lim, World[3] * cw / ch); w = Math.min(w, lim); }
   const D = sharp(r[0] + r[2] / 2, r[1] + r[3] / 2, w); if (D && D <= lim + 1e-6) w = D;
   const h = w * ch / cw, within = r[0] >= V[0] - 1 && r[1] >= V[1] - 1 && r[0] + r[2] <= V[0] + V[2] + 1 && r[1] + r[3] <= V[1] + V[3] + 1, O = within ? V : World;
   const keep = (c, half, lo, len) => len >= 2 * half ? Math.min(Math.max(c, lo + half), lo + len - half) : c, T = within && h > V[3] + 1 ? World : O, U = within && w > V[2] + 1 ? World : O, z = w / cw, my = r[1] + r[3] / 2;
-  return {x: keep(r[0] + r[2] / 2, w / 2, U[0], U[2]), y: h <= T[3] ? keep(my + peek / 2 * z, h / 2, T[1], T[3]) : keep(my, (h - peek * z) / 2 - .01, T[1], T[3]) + peek / 2 * z, w};   // (what the lists' sheet covers may lie past the ground)
+  return {x: keep(r[0] + r[2] / 2, w / 2, U[0], U[2]), y: h <= T[3] ? keep(my, h / 2, T[1], T[3]) : keep(my, h / 2 - .01, T[1], T[3]), w};
 }
 // the reader's own camera: always on the ground, no wider than the whole map, no nearer than twice what its ground is drawn for; past the edge of a finer drawing that limit eases out to the next one's
 const FINE = {t: .5, o: 1, m: 2, n: 4}, EASE = 240;          // each drawing's dots to a map px; map px
@@ -118,9 +116,9 @@ function nearest(x, y) {
 }
 export function keep(c, w0 = Infinity) {                     // w0: the width of the story's own view, never too near
   const R = views.world.rect, w = Math.min(Math.max(c.w, Math.min(w0, nearest(c.x, c.y))), fit(Object.assign([...views.nations.rect], {inside: true})).w), z = w / cam.cw, h = cam.ch / 2 * z, on = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
-  return {x: on(c.x, R[0] + w / 2, R[0] + R[2] - w / 2), y: on(c.y, R[1] + h, R[1] + R[3] - h + peek * z), w};
+  return {x: on(c.x, R[0] + w / 2, R[0] + R[2] - w / 2), y: on(c.y, R[1] + h, R[1] + R[3] - h), w};
 }
-const beyondSheet = c => { const R = views.world.rect, h = c.w * cam.ch / cam.cw, e = c.w / cam.cw; return c.x - c.w / 2 < R[0] - e || c.x + c.w / 2 > R[0] + R[2] + e || c.y - h / 2 < R[1] - e || c.y + h / 2 - peek * e > R[1] + R[3] + e; };
+const beyondSheet = c => { const R = views.world.rect, h = c.w * cam.ch / cam.cw, e = c.w / cam.cw; return c.x - c.w / 2 < R[0] - e || c.x + c.w / 2 > R[0] + R[2] + e || c.y - h / 2 < R[1] - e || c.y + h / 2 > R[1] + R[3] + e; };
 export function flight(a, b) {                               // the way between two cameras; one that would pass over the sheet's edge goes straight, as the opening's way in does
   const f = arc(a, b); if (beyondSheet(a) || beyondSheet(b)) return f; for (let i = 1; i < 40; i++) if (beyondSheet(f(i / 40))) return straight(a, b); return f;
 }

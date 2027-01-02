@@ -4,7 +4,7 @@ import * as N from "./names.js";
 import * as T from "./score.js";
 import * as C from "./clock.js";
 import * as ui from "./panels.js";
-import {cam, overlay, toMap, toScreen, scale, getPeek} from "./map.js";
+import {cam, overlay, toMap, toScreen, scale} from "./map.js";
 import {inRings} from "./field.js";
 import {radius, tintOf} from "./tracks.js";
 const map = document.getElementById("map"), tip = document.getElementById("tip"), esc = ui.esc, inBox = (b, x, y, m = 0) => x >= b[0] - m && x <= b[2] + m && y >= b[1] - m && y <= b[3] + m;
@@ -18,7 +18,8 @@ export function under(e) {                                   // the first that a
   let best = 4; for (const L of [overlay.L.names, overlay.L.labels]) for (const o of L) { if (!shown(o) || o.role === "call") continue; const it = o.item, {b, all, p} = boxOf(it), d = (all || [b]).some(v => inBox(v, x, y, 3)) ? 0 : it.dot && Math.hypot(p[0] - x, p[1] - y) < 6 ? 2 : 9; if (d >= best) continue; if (it.kind === "camp") { u.camp = true; best = d; } else if (it.kind === "tribe") { u.tribe = it.key.slice(2); best = d; } else if (it.lab) { u.name = it; best = d; } else if (it.kind === "people" || it.kind === "anchor") { u.people = it; best = d; } else if (it.kind === "passed" || it.kind === "jname") { u.passed = it; best = d; } }
   if (T.here.stop >= 0) { const k = S.K[T.here.stop], c = S.cen(k.pts), o = [...overlay.L.discs].find(o => o.key === "isr" + T.here.stop); if (o && o.o > .3 && near(c, Math.max(radius(k) / z, 7) + 3)) u.track = k; }
   if (!S.fresh(Y) && z <= 2.6) u.lev = I.levites.find(t => S.leviteOn(t, Y, told) && near([t.x, t.y], 6)); if (!S.fresh(Y)) u.taken = I.taken.find(t => S.takenOn(t, Y, told) && near([t.x, t.y], Math.max(5, 12.1 / z)));
-  for (const [, a] of S.areasAt(Y, {stop: T.here.stop, ruin: told.has(S.RUIN.ev)})) { const s = a.facts[0].shape; if (s && q[0] >= s.bb[0] - 2 && q[0] <= s.bb[0] + s.bb[2] + 2 && q[1] >= s.bb[1] - 2 && q[1] <= s.bb[1] + s.bb[3] + 2 && inRings(s.rings, q[0], q[1])) u.items.push(...a.facts); } return u;
+  const lands = S.areasAt(Y, {stop: T.here.stop, ruin: told.has(S.RUIN.ev)}); for (const [, a] of lands) { const s = a.facts[0].shape; if (s && q[0] >= s.bb[0] - 2 && q[0] <= s.bb[0] + s.bb[2] + 2 && q[1] >= s.bb[1] - 2 && q[1] <= s.bb[1] + s.bb[3] + 2 && inRings(s.rings, q[0], q[1])) u.items.push(...a.facts); }
+  const named = u.people && u.people.land && lands.get(u.people.land); if (named) u.items = [...named.facts, ...u.items.filter(f => !named.facts.includes(f))]; return u;
 }
 const sw = c => `<span class="sw" style="display:inline-block;width:9px;height:9px;background:${c}"></span>`; let last = null, tick = 0;
 function hover() {
@@ -45,7 +46,7 @@ map.addEventListener("click", e => {
 });
 // an event's row: where it happened lights up; clicked, its place is named again for a while
 ui.on.blink = e => { if (!cam.moving) for (const p of [e.px, ...(e.more || []).map(m => m.px)]) if (p) T.flash(p); };
-ui.on.recall = e => { ui.on.blink(e); if (!e.px || cam.moving || N.set.mode === "off" || T.here.wide || !T.here.F) return; const s = toScreen(e.px[0], e.px[1]); if (s[0] < 0 || s[1] < 0 || s[0] > cam.cw || s[1] > cam.ch - getPeek()) return;
+ui.on.recall = e => { ui.on.blink(e); if (!e.px || cam.moving || N.set.mode === "off" || T.here.wide || !T.here.F) return; const s = toScreen(e.px[0], e.px[1]); if (s[0] < 0 || s[1] < 0 || s[0] > cam.cw || s[1] > cam.ch) return;
   const F = T.here.F.copy(), it = T.eventItem(e), k = "p:" + (it.pid || it.name); for (const n of ["labels", "notes"]) for (const o of overlay.L[n]) if (shown(o) && (o.role === "call" || o.role === "note" || o.role === "pin")) { if (String(o.key).replace(/^pin:/, "") === k) return; const b = boxOf(o.item); F.add(b.b, (o.item.rs || []).map(v => N.shift(v, b.p)), {hard: true}); }
   for (const o of overlay.L.labels) if (shown(o) && /^(base|roam)$/.test(o.role) && (o.item.kind === "stop" || o.item.kind === "jname") && o.item.pid === it.pid) return; const r = N.callOut(F, it, T.here.y, {hard: F.hard()}); if (!r) return; const p = pin({key: k, item: r}, false); p.actor.o = 0; C.free(p.actor, {o: 1}, 200); C.later(() => let_go(p.key, 0), 3200); };
 ui.on.drop = k => { if (pins.has(k)) let_go(k, 0); };

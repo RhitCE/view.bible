@@ -2,11 +2,9 @@
 header .vb-mark { font-family: "EB Garamond", var(--serif); font-size: 20px; color: var(--ink); text-decoration: none; line-height: 1; white-space: nowrap; padding-right: 18px; border-right: 1px solid var(--rule); }
 header .vb-mark .smc { font-variant-caps: all-small-caps; letter-spacing: .07em; }
 header .vb-mark i { font-style: normal; margin: 0 .04em 0 -.03em; }
-@media (max-width:839px) { header .vb-mark { font-size: 16px; padding-right: 12px; } }
 header#site .vb-mark { font-size: 16px; padding-right: 0; border-right: 0; }
-/* the Slider v78 (the owner, 11/19/2026): the name View.Bible in the middle of the header */
 header#site { position: relative; }
-header#site .vb-mark { position: absolute; left: 50%; transform: translateX(-50%); }
+header#site .vb-mark { position: absolute; left: 18px; }   /* the owner, 11/23/2026: the site's name at the frame's left edge */
 @media (max-width:359px) { header .vb-mark { display: none; } }
 details.credit .vb-set { margin-top: 8px; }
 details.credit .vb-set a { color: inherit; text-underline-offset: 2px; }
@@ -21,51 +19,23 @@ details.credit .vb-set a { color: inherit; text-underline-offset: 2px; }
   --serif:"Palatino Linotype","Book Antiqua",Palatino,"Domitian",Georgia,serif; }
 * { box-sizing:border-box; }
 html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); font-family:var(--serif); }
-body { display:grid; grid-template-rows:auto 1fr auto; height:100%; height:100dvh; overflow:hidden; }   /* the height that is seen: on an iPad 100vh runs on under Safari's bars and the page's foot is cut off */
+body { display:grid; grid-template-rows:auto minmax(0,1fr); height:100%; height:100dvh; overflow:hidden; }   /* the height that is seen: on an iPad 100vh runs on under Safari's bars and the page's foot is cut off */
 header { height:24px; border-bottom:1px solid var(--rule); display:flex; align-items:center; gap:14px; padding:0 18px; font-size:12px; }   /* for View.Bible's links */
-/* laptops (the user, 10/01/2026: not all in one column): the lists on the left as in v14, the map, the events */
-main { display:grid; grid-template-columns:minmax(0,1fr) 430px; min-height:0; position:relative; }
-/* v77 (the owner, 11/19/2026: Israel's part stays at the top of the left bar, tried without its beige ground): the lists'
-   column is text over the map's left edge, haloed as the key is, with no paper and no rules; only its lines and buttons take a
-   click, the map takes the rest */
-#left { position:absolute; left:0; top:0; z-index:4; width:340px; max-height:100%; overflow:auto; padding:10px 14px; font-size:13.5px;
-  pointer-events:none; scrollbar-width:thin; text-shadow:0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper); }
-#left .row, #left h2.fold, #left button { pointer-events:auto; }
-#left .row { width:fit-content; max-width:100%; }
-#left h2 { font-size:12px; font-weight:normal; letter-spacing:.2em; text-transform:uppercase; color:var(--soft);
-  margin:10px 0 6px; border-bottom:1px solid var(--rule); padding-bottom:3px; }
-#left h2:first-child { margin-top:0; }
-#left h2 { border-bottom:none; width:fit-content; }   /* v77: no rules over the map */
-/* v77 (the owner, 11/19/2026: Others on the map taken out or hidden until it is opened; Elsewhere the same): each a heading
-   with a + that opens its list and a minus that folds it, folded when the page opens */
-#left h2.fold { cursor:pointer; }
-#left h2.fold::before { content:"+ "; font-weight:bold; }
-#left h2.fold[aria-expanded="true"]::before { content:"− "; }
-#left h2.fold[aria-expanded="false"] + div { display:none; }
-#left h2.selh, #left #detail { display:none; }   /* v77: what is clicked on the map opens its card there (#gcard) */
-/* v78 (the owner, 11/19/2026: Others on the map and Elsewhere taken out; Israel named on the map as the peoples are): on a
-   laptop no lists' column; what is clicked on the map opens its card */
-#left { display:none; }
-#col { border-left:1px solid var(--rule); display:flex; flex-direction:column; min-height:0; padding:10px 0 0 14px; font-size:13.5px; background:var(--paper); }
-#col .top { flex:0 1 auto; min-height:48px; max-height:50%; overflow:auto; padding-right:12px; }   /* v135: in a low window it gives way, so that the panel's last row is not cut */
-#col .top:empty { display:none; }
+#col { border-left:1px solid var(--rule); display:flex; flex-direction:column; min-width:0; min-height:0; padding:10px 0 0 14px; font-size:13.5px; background:var(--paper); }
 #col h2 { font-size:12px; font-weight:normal; letter-spacing:.2em; text-transform:uppercase; color:var(--soft);
   margin:10px 12px 6px 0; border-bottom:1px solid var(--rule); padding-bottom:3px; }
-#col .top h2:first-child, #col .top:empty + h2, #col .top:empty + .evh { margin-top:0; }
 /* v109: the Events heading's buttons beside it, not in it; the wrapper takes the heading's box and type */
 #col .evh { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; font-weight:normal; letter-spacing:.2em;
-  text-transform:uppercase; color:var(--soft); margin:10px 12px 6px 0; border-bottom:1px solid var(--rule); padding-bottom:3px; }
+  text-transform:uppercase; color:var(--soft); margin:0 12px 6px 0; border-bottom:1px solid var(--rule); padding-bottom:3px; }
 #col .evh h2 { margin:0; border:none; padding:0; }
 #col .evh span button[data-ef] { font:inherit; font-size:11px; letter-spacing:.05em; text-transform:none; background:none; border:none; color:var(--accent); cursor:pointer;
   padding:0 3px; min-width:24px; min-height:24px; }
 #col .evh span button[data-ef].on { color:var(--ink); text-decoration:underline; }
 #events { overflow:auto; padding-right:10px; flex:1; min-height:90px; }
-#others { flex:none; max-height:28%; overflow:auto; padding-right:12px; border-top:1px solid var(--rule); }
-#others summary, details.credit summary { cursor:pointer; list-style:none; font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); padding:6px 0 4px; }
+details.credit summary { cursor:pointer; list-style:none; font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--soft); padding:6px 0 4px; }
 details.credit summary { font-size:10px; letter-spacing:.16em; padding:4px 0 3px; }
-#others summary::before, details.credit summary::before { content:"+ "; font-weight:bold; }
-#others[open] summary::before, details.credit[open] summary::before { content:"− "; }
-#fold, #grab { display:none; }
+details.credit summary::before { content:"+ "; font-weight:bold; }
+details.credit[open] summary::before { content:"− "; }
 .ev { padding:5px 6px 5px 8px; font-size:13px; line-height:1.35; border-bottom:1px solid rgba(205,191,159,.55); cursor:pointer;
   border-left:3px solid transparent; background:var(--paper); }
 .ev:hover { background:rgba(138,105,30,.1); }
@@ -102,26 +72,12 @@ div#map.going { cursor:grabbing !important; }
 #rulers .ages b { position:relative; font-weight:normal; text-align:right; }
 #rulers .ages b i { position:absolute; left:100%; top:0; font-style:normal; white-space:nowrap; }   /* v98: at a death, beside the year born, the columns as they are */
 #rulers .ages b svg { margin-left:4px; vertical-align:-1px; }
-#legend.low { top:40px; }               /* under the year where the map is too narrow for both at its top */
 #legend .star { font-size:17px; line-height:12px; height:10px; }
 #legend .fig { font-size:11.5px; }
-.row { display:grid; grid-template-columns:14px 1fr; gap:8px; padding:4px 2px; cursor:pointer; border-radius:3px; }
-.row:hover, .row.sel { background:rgba(138,105,30,.12); }
 .sw { width:14px; height:14px; border-radius:50%; margin-top:3px; }
-.sw.st { background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.85) 0 2px, transparent 2px 5px) !important; }
-.sw.dash { background:none !important; border:2px dashed var(--israel); }
-.sw.ring { background:none !important; border:2.5px solid; }
-.row .who { line-height:1.3; }
-.row .when { font-size:12px; color:var(--soft); }
-.row .more { margin-left:6px; width:16px; height:16px; padding:0; font:inherit; font-size:13px; line-height:13px; color:var(--soft);
-  background:none; border:1px solid var(--rule); border-radius:3px; cursor:pointer; vertical-align:1px; }   /* v75: the row's + */
-.row .more:hover, .row .more:focus-visible { color:var(--ink); border-color:var(--soft); }
-.row .det[hidden] { display:none; }
 .akey { display:grid; grid-template-columns:auto auto; justify-content:start; align-items:center; gap:1px 7px; margin:2px 0 8px; }
 .akey .s { justify-self:center; } .akey .star { font-size:17px; line-height:12px; height:10px; }
 .empty { color:var(--soft); font-style:italic; padding:6px 2px; }
-#detail { font-size:13px; line-height:1.45; }
-#detail .k { color:var(--soft); }
 /* v77 (the owner, 11/19/2026: a card for each group clicked on the map, the kind that a click on a person opens on the
    timeline): on a laptop what is clicked on the map
    opens its card beside the click, set as the timeline's card is: the list it is in, its name, its line, then each fact
@@ -246,19 +202,9 @@ body.sbx-phone #sbx { --u:1.6; }
 #rhead[hidden] { display:none; }
 #rhead button { border:none; background:none; cursor:pointer; font:inherit; font-size:17px; line-height:1; color:var(--soft); padding:0 2px; }
 #rhead button:hover { color:var(--ink); }
-footer.time { border-top:1px solid var(--rule); padding:6px 18px 10px; display:grid; grid-template-columns:1fr; gap:2px; position:relative; background:var(--paper); z-index:9; }
-/* Settings beside 'all · this map'; on a phone, or with the panel folded, in the bar over the time line (the owner, 10/06/2026) */
-#bar { display:flex; align-items:center; gap:6px; }
-#bar:empty { display:none; }
-#bar #setbtn { margin-left:auto; }
-/* Back, Play, Next and the speed in the middle under the map (#deck), else in the middle of the bar over the time line; in their
-   old place in the panel, under About this map, the three ways the story is told (#tell), the one chosen filled (the owner,
-   12/28/2026) */
 #controls { display:flex; justify-content:center; align-items:center; gap:8px; flex:none; }
 #controls .speedbox { margin-left:18px; }
 #deck { display:flex; justify-content:center; padding:0 0 10px; }
-#deck:empty { display:none; }
-#bar #controls { flex:1; gap:6px; }
 #tell { display:flex; gap:8px; flex:none; padding:7px 12px 9px 0; border-top:1px solid var(--rule); }
 #tell button { flex:1 1 0; font:inherit; font-size:13px; background:none; border:1px solid var(--accent); color:var(--accent);
   padding:3px 4px; cursor:pointer; border-radius:2px; letter-spacing:.06em; min-height:32px; white-space:nowrap; }
@@ -281,40 +227,8 @@ footer.time { border-top:1px solid var(--rule); padding:6px 18px 10px; display:g
 #settings .grp button.on { background:var(--accent); color:#fff; }
 #rulers { position:absolute; left:8px; font-size:12px; line-height:1.3; max-width:260px; pointer-events:none; }
 #year.onland { text-shadow:0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 5px var(--paper), 0 0 8px var(--paper); }   /* v122: over a view's own land, the paper's edge about the letters, as the map's names have */
-#year { position:absolute; top:8px; left:8px; font-size:18px; white-space:nowrap; font-variant-numeric:tabular-nums;
-  padding:1px 7px 2px; pointer-events:none; }   /* just under the key, at the map's top left (the owner, 10/07/2026) */   /* text alone (the owner, 10/06/2026) */   /* the year alone, at the map's top (the owner, 10/06/2026) */
-/* v78 (the owner, 11/19/2026: the years in the style of the name View.Bible; the year kept as then revised): the year in the
-   site's name's own letter, EB Garamond in small capitals, at its size (the page's own serif where the font is not loaded,
-   opened from the disk) */
-#year { font-family:"EB Garamond", var(--serif); font-size:16px; font-variant-caps:small-caps; letter-spacing:.07em; }
-#track { position:relative; }
-#slider { width:100%; accent-color:var(--accent); margin:0; }
-#stops { position:relative; height:0; }
-#stops span { position:absolute; top:-15px; width:2px; height:7px; margin-left:-1px; background:var(--israel); opacity:.55; pointer-events:none; }
-#stops span.cur { width:4px; margin-left:-2px; opacity:1; }
-#stops i { position:absolute; top:-15px; width:1px; height:7px; background:var(--israel); opacity:.45; pointer-events:none; }   /* v122: the kings' years' journeys, leg by leg */
-#thumb { position:absolute; bottom:100%; transform:translateX(-50%); background:var(--paper); border:1px solid var(--rule); padding:1px 6px; font-size:12px; white-space:nowrap; pointer-events:none; }
-#ticks { position:relative; height:21px; font-size:11px; color:var(--soft); }   /* one line (the owner, 10/06/2026) */
-#ticks span { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
-#ticks span.start { transform:none; }
-#ticks span.end { transform:translateX(-100%); }
-#ticks span::before { content:""; display:block; width:1px; height:6px; background:var(--soft); margin:0 auto 1px; }
-#ticks span.start::before { margin:0 auto 1px 0; }
-/* the fine bar of the Gospel years (D059): under the main bar, its own straight scale, His stops marked, two step buttons */
-#fine { display:flex; align-items:flex-start; gap:6px; margin-top:4px; }
-#fine[hidden] { display:none; }
-#fine button { flex:none; min-width:26px; height:22px; padding:0 4px; }
-#finetrack { position:relative; flex:1; }
-#fineslider { width:100%; accent-color:#8f1d2c; margin:0; }
-#finestops { position:relative; height:0; }
-#finestops span { position:absolute; top:-15px; width:2px; height:7px; margin-left:-1px; background:#8f1d2c; opacity:.5; pointer-events:none; }
-#finestops span.cur { width:4px; margin-left:-2px; opacity:1; }
-#fineticks { position:relative; height:19px; font-size:11px; color:var(--soft); }
-#fineticks span { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
-#fineticks span.start { transform:none; }
-#fineticks span.end { transform:translateX(-100%); }
-@media (pointer:coarse) { #fineslider { height:44px; } #fine button { min-height:44px; } }
-#ticks span.end::before { margin:0 0 1px auto; }
+/* the year over the map, in the site's name's own letter, EB Garamond in small capitals (the owner, 11/19/2026) */
+#year { font-family:"EB Garamond", var(--serif); font-size:16px; font-variant-caps:small-caps; letter-spacing:.07em; white-space:nowrap; font-variant-numeric:tabular-nums; pointer-events:none; }
 #names, #anchors, #peoples, #trail, #blinks { pointer-events:none; }
 #callouts .callout { animation:callin .6s ease-out both; }
 #callouts .callout.out { animation:callaway .5s ease-in both; pointer-events:none; }
@@ -342,15 +256,6 @@ body.lessmotion #callouts .callout { animation-duration:.15s !important; }
 @keyframes cardin { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } }
 body.lessmotion #callouts .card { animation:callin .15s ease-out both; }
 body.lessmotion #callouts .card.out { animation:callaway .15s ease-in both; }
-#dock { position:absolute; top:8px; left:50%; transform:translateX(-50%); max-width:calc(100% - 24px); box-sizing:border-box;
-  background:#f4ecda; border:1px solid #cdbf9f; border-left:2px solid #2c6f73; padding:2px 5px; font-size:11.25px; line-height:14.3px;
-  color:#1f160d; white-space:nowrap; overflow:hidden; pointer-events:none; z-index:6; animation:cardin .39s ease-out both; }
-#dock.death { border-left-color:#8c7d6a; }
-#dock.out { animation:callaway .5s ease-in both; }
-#dock svg { vertical-align:-1px; margin-right:4px; }
-body.lessmotion #dock { animation:callin .15s ease-out both; }
-body.lessmotion #dock.out { animation:callaway .15s ease-in both; }
-body.held #dock { animation-play-state:paused !important; }
 /* v79 (Study 48, World Year 2553): the battle at Gibeon and the camp's look, drawn over the map in screen pixels; the
    battle's numbered lines of words under the year, the line under way bold, the earlier ones faded */
 #battle { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:3; overflow:visible; }
@@ -374,61 +279,14 @@ body.lessmotion .ev.new { animation:none; }
   stroke:#e8ddb8; stroke-width:2.8px; stroke-opacity:.55; stroke-linejoin:round; }
 #imark text { font-size:9px; font-style:italic; paint-order:stroke; stroke:#f4ecda; stroke-width:2.6px; stroke-linejoin:round; }
 details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-height:1.4; flex:none; }
+details.credit[open] { flex:0 1 auto; min-height:0; overflow:auto; }   /* (opened, it is read by scrolling; the three ways of telling stay in sight under it) */
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-/* tablets (D25, L117): the map with one 320 px panel that folds to a 44 px tab */
-@media (max-width:1199px) and (min-width:840px) {
-  main { grid-template-columns:minmax(0,1fr) 320px; }
-  #left { display:none; }
-  main.folded { grid-template-columns:minmax(0,1fr) 44px; }
-  main.folded #col > :not(#fold) { display:none; }
-  #fold { display:block; position:absolute; top:6px; right:6px; width:44px; height:44px; font:inherit; font-size:20px; background:var(--paper); border:1px solid var(--rule); color:var(--accent); cursor:pointer; z-index:3; }
-  main.folded #fold { right:0; }
-  #col { position:relative; padding-top:54px; }
-  #tell { gap:6px; } #tell button { font-size:12px; letter-spacing:.02em; padding:3px 2px; }
-}
-/* phones and upright tablets (D24, L114): the map full screen, a dock of controls, the lists in a sheet over the map */
-@media (max-width:839px) {
-  main { display:block; position:relative; }
-  #left { display:none; }
-  #mapbox { position:absolute; inset:0; }
-  #col { position:fixed; left:0; right:0; bottom:120px; height:72px; z-index:8; border-left:none; border-top:1px solid var(--rule);
-    box-shadow:0 -2px 8px rgba(0,0,0,.12); padding:0 14px; overflow:auto; display:block; }
-  #grab { display:block; width:100%; height:44px; background:none; border:none; cursor:pointer; position:sticky; top:0; background:var(--paper); z-index:1; }
-  #grab::before { content:""; display:block; width:36px; height:5px; border-radius:3px; background:#b9ab8c; margin:0 auto; }
-  #col .top, #others { max-height:none; overflow:visible; }
-  #events { max-height:50vh; }
-  footer.time { padding:4px 10px 6px; }
-  #year { font-size:15px; }
-  #dock { top:40px; }
-  #controls button, #setbtn { min-height:44px; min-width:44px; padding:0 8px; }
-  #controls .speedbox { margin-left:8px; }
-  #tell { padding-right:0; } #tell button { min-height:44px; }
-  #play { min-width:48px; min-height:48px; }
-  #ticks { display:none; }
-  #slider { height:44px; }
-  #slider::-webkit-slider-thumb { width:28px; height:28px; }
-  #slider::-moz-range-thumb { width:28px; height:28px; }
-  #settings { right:6px; left:6px; width:auto; }
-}
-@media (max-width:599px) {
-  footer.time { padding:2px 8px 6px; }
-  #bar { flex-wrap:wrap; gap:4px 6px; }
-  #year { font-size:14px; }
-  #controls button, #setbtn { padding:0 7px; }
-}
-@media (pointer:coarse) { #slider { height:44px; } #slider::-webkit-slider-thumb { width:28px; height:28px; } #controls button, #setbtn, #tell button { min-height:44px; } #col .evh #setbtn { min-height:32px; } }
 .lbl{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;fill:#3a2c1c} .lbl.t1{font-weight:600} .note{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#3d3225} .mtn{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#4e4236} .reg{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#6e5438;fill-opacity:.9} .water{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;font-style:italic;fill:#4a5b5c} .cm{fill:none;stroke:#645446;stroke-width:.13;stroke-opacity:.62;stroke-linejoin:round} .ci{fill:none;stroke:#645446;stroke-width:.23;stroke-opacity:.78;stroke-linejoin:round} .cl{font-family:'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;fill:#645446} .st path{fill:none;stroke:#83918f;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.9} .st path.w{stroke-dasharray:2.4 1.3;stroke-linecap:butt} .st path.rb{fill:#83918f;fill-opacity:.9;stroke:none} .Ltown{fill:#1f150b;font-weight:700;font-style:normal;stroke:#e8ddb8;stroke-width:1.6px;stroke-opacity:0.9;stroke-linejoin:round;paint-order:stroke} .Lsite{fill:#2a1f14;font-style:italic;stroke:#e8ddb8;stroke-width:1.3px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} .Lnote{fill:#2a1f14;font-style:italic;stroke:#e8ddb8;stroke-width:1.1px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} .Lregion{fill:#5c3f22;fill-opacity:1;font-style:normal;stroke:#e8ddb8;stroke-width:2.2px;stroke-opacity:0.55;stroke-linejoin:round;paint-order:stroke} .Lmountain{fill:#34281c;font-style:italic;stroke:#e8ddb8;stroke-width:1.3px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} .Lheight{fill:#34281c;font-style:normal;stroke:#e8ddb8;stroke-width:1.1px;stroke-opacity:0.85;stroke-linejoin:round;paint-order:stroke} circle[fill="#3a2c1c"]{stroke:#e8ddb8;stroke-width:1.6px;stroke-opacity:0.9;paint-order:stroke}
-/* the framed map (View.Bible's make_atlas_frame.py, 11/23/2026) */
-#yearband { position:absolute; left:8px; top:8px; z-index:5; pointer-events:none; }
-#yearband #year { position:static; padding:0; }
-#frame { display:none; position:absolute; left:0; top:0; pointer-events:none; }
-@media (min-width:840px) {
-  #yearband { left:18px; top:0; height:30px; display:flex; align-items:center; justify-content:center; }
-  #frame { display:block; }
-  header#site .vb-mark { left:18px; transform:none; }   /* the owner, 11/23/2026: the site's name at the frame's left edge */
-  #mapbox { margin:38px 26px 26px; }
-}
+/* the framed map (View.Bible's make_atlas_frame.py, 11/23/2026), the year centred over it */
+#yearband { position:absolute; left:18px; top:0; height:30px; z-index:5; pointer-events:none; display:flex; align-items:center; justify-content:center; }
+#frame { position:absolute; left:0; top:0; pointer-events:none; }
+#mapbox { margin:38px 26px 26px; }
 /* v115 (Study 56, D075): the page How to Be Saved after the route Roman's Road to Salvation, and its icon in the map's
    bottom left corner (Study 56's Option A, J07's): the icon from the route's first event until it is closed; the page grown
    out of it over a dimmed screen, Close, Print and Save as PDF beside it; printed alone on one US letter sheet */
@@ -455,50 +313,58 @@ details.credit { font-size:10px; color:var(--soft); padding:0 12px 4px 0; line-h
   body.htsprint #htsBox svg { width:8.5in !important; height:11in !important; }
 }
 
-/* the time line down the side, in olive green, from 1200 px wide (side.js; put live at the owner's word, 12/28/2026); under
-   that, on a tablet and a phone, the two bars at the foot */
-#tl { display:none; }
-@media (min-width:1200px) and (min-height:480px), (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
-  main { margin-left:286px; grid-template-rows:minmax(0,1fr) auto; }
-  #mapbox, #deck { grid-column:1; } #col { grid-column:2; grid-row:1 / span 2; }
-  #settings .words { display:none; }   /* (the three ways stand in the panel, always in sight there) */
-  footer.time { position:fixed; left:0; top:25px; bottom:0; width:286px; padding:0; border-top:0; background:#3a4430; overflow-y:auto; display:block; scrollbar-width:thin; scrollbar-color:#6b7758 #3a4430; }
-  #track, #fine { position:absolute; left:0; top:0; width:100%; height:0; overflow:hidden; opacity:0; visibility:hidden; pointer-events:none; margin:0; }
-  footer.time #bar:not(:empty) { flex-wrap:wrap; padding:10px 12px; background:var(--paper); }
-  #tl h2 { box-sizing:border-box; height:27px; margin:0 16px 6px 18px; font-size:12px; font-weight:normal; letter-spacing:.2em; text-transform:uppercase; color:#e9e6d0; border-bottom:1px solid #6b7758; line-height:23px; }   /* (as the Events heading, its line at the same height) */
-  #tl { display:block; padding:10px 0 12px; color:#e9e6d0; font-family:var(--serif); user-select:none; -webkit-user-select:none; }
-  #tl button { font:inherit; color:inherit; background:none; border:0; margin:0; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:baseline; width:100%; line-height:1.17; white-space:nowrap; }
-  #tl button:focus-visible { outline:2px solid #dfcb7c; outline-offset:-2px; }
-  #tl .y { white-space:nowrap; margin-left:8px; font-size:12px; color:#b2b796; font-variant-numeric:tabular-nums; }
-  #tl .c > button { font-size:15.5px; padding:7px 16px 7px 18px; }
-  #tl button:hover { background:#4b573f; }
-  #tl ul { list-style:none; margin:0; padding:0; display:none; }
-  #tl .c.on ul { display:block; }
-  #tl .c.on { background:#2a3222; padding:4px 0 9px; }
-  /* (v140, the owner: the letters never change, open or marked: one size, weight and color; the ground alone marks the place) */
-  #tl li button { font-size:14.5px; padding:5px 16px 5px 32px; }
-  #tl li.on button { background:#566347; box-shadow:inset 4px 0 #dfcb7c; }
-}
-@media (min-width:1200px) and (min-height:480px) and (pointer:coarse), (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {   /* under a finger: as tall as lets the whole line be seen, its longest part open */
-  #tl .c > button, #tl li button { min-height:40px; min-height:clamp(26px, calc((100dvh - 98px) / 19), 40px); align-items:center; padding-top:2px; padding-bottom:2px; } }
-/* v137 (the owner, 12/28/2026: the first design of that day's last batch, and the words of Play, Pause and the rest centred in
-   their boxes): the left bar's names and years and the buttons' words at the sizes of the Events
-   list and its buttons; the words' capitals and the arrows stand in the middle of their boxes (measured on the drawn letters:
-   the letter's own box hangs low, so the padding below lifts it; the indent makes up for the spacing after the last letter) */
+/* the page: the time line in olive green, the framed map with Play under it, and the events: the same three parts on every
+   device (the owner, 01/02/2027). Where the window is wider than it is high they stand side by side, as on a computer; where it
+   is not, an iPad or a phone held upright or a narrow window, the map is on top, the time line and the events under it */
+main { display:grid; position:relative; min-height:0; grid-template:"map map" auto "deck deck" auto "tl col" minmax(0,1fr) / clamp(170px, 32%, 286px) minmax(0,1fr); }
+#mapbox { grid-area:map; height:50vh; height:min(50dvh, calc((100vw - 52px) / 1.15)); } #deck { grid-area:deck; } #tl { grid-area:tl; } #col { grid-area:col; border-top:1px solid var(--rule); }
+#tl { position:relative; min-height:0; overflow-y:auto; background:#3a4430; scrollbar-width:thin; scrollbar-color:#6b7758 #3a4430; padding:10px 0 12px; color:#e9e6d0; font-family:var(--serif); user-select:none; -webkit-user-select:none; }
+#tl h2 { box-sizing:border-box; height:27px; margin:0 12px 6px 14px; font-size:12px; font-weight:normal; letter-spacing:.2em; text-transform:uppercase; color:#e9e6d0; border-bottom:1px solid #6b7758; line-height:23px;   /* (as the Events heading, its line at the same height; it stays in sight while the line is moved) */
+  position:sticky; top:0; z-index:1; background:#3a4430; box-shadow:-18px 0 #3a4430, 16px 0 #3a4430, -18px -10px #3a4430, 16px -10px #3a4430; }
+#tl button { font:inherit; color:inherit; background:none; border:0; margin:0; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:baseline; width:100%; line-height:1.17; }
+#tl button:focus-visible { outline:2px solid #dfcb7c; outline-offset:-2px; }
+#tl .y { white-space:nowrap; margin-left:4px; font-size:11.5px; color:#b2b796; font-variant-numeric:tabular-nums; }
+#tl .c > button, #tl li button { font-size:13px; }   /* (v137: at the size of the Events list; v140, the owner: the letters never change, open or marked: the ground alone marks the place) */
+#tl .c > button { padding:7px 12px 7px 14px; }
+#tl button:hover { background:#4b573f; }
+#tl ul { list-style:none; margin:0; padding:0; display:none; }
+#tl .c.on ul { display:block; }
+#tl .c.on { background:#2a3222; padding:4px 0 9px; }
+#tl li button { padding:5px 12px 5px 22px; }
+#tl li.on button { background:#566347; box-shadow:inset 4px 0 #dfcb7c; }
+/* v137 (the owner, 12/28/2026): the words of Play, Pause and the rest stand in the middle of their boxes, measured on the drawn
+   letters: the letter's own box hangs low, so the padding below lifts it; the indent makes up for the spacing after the last letter */
 #controls button, #tell button { display:inline-flex; align-items:center; justify-content:center; line-height:1; padding-top:0; padding-bottom:1px; text-indent:.06em; }
-#controls #back, #controls #next { padding-bottom:5px; } #controls .speedbox button { padding-top:0; padding-bottom:4px; }
-#speedchip { position:relative; top:-.5px; }
-@media (max-width:1199px) { #tell button { text-indent:.02em; padding-bottom:0; } }
-@media (min-width:1200px), (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
-  #tl .c > button, #tl li button { font-size:13px; } #tl .y { font-size:11.5px; }
-  #controls button, #controls #back, #controls #next, #speedchip, #tell button { font-size:11px; }
-  #controls #play, #tell button { padding-bottom:1.5px; } #controls #back, #controls #next, #controls .speedbox button { padding-bottom:5px; }
-  #controls #play { min-width:55px; } #speedchip { top:-1px; }
+#controls button, #controls #back, #controls #next, #speedchip, #tell button { font-size:11px; }
+#controls #play, #tell button { padding-bottom:1.5px; } #controls #back, #controls #next, #controls .speedbox button { padding-bottom:5px; }
+#controls #play { min-width:55px; } #speedchip { position:relative; top:-1px; }
+@media (min-width:840px) and (min-aspect-ratio:11/10) {
+  main { grid-template:"tl map col" minmax(0,1fr) "tl deck col" auto / 214px minmax(0,1fr) 270px; }
+  #mapbox { height:auto; } #tl { margin-top:1px; } #col { border-top:0; }
 }
-/* an iPad on its side under 1200 px wide: the same page, its two sides narrower (the owner, 12/29/2026) */
-@media (min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px) {
-  main, main.folded { margin-left:266px; grid-template-columns:minmax(0,1fr) 320px; }
-  footer.time { width:266px; }
-  #fold { display:none; } #col { padding-top:10px; }
-  #tl h2 { margin:0 12px 6px 14px; } #tl .c > button { padding-left:14px; padding-right:12px; } #tl li button { padding-left:22px; padding-right:12px; } #tl .y { margin-left:4px; }
+@media (min-width:1000px) and (min-aspect-ratio:11/10) { main { grid-template-columns:266px minmax(0,1fr) 320px; } #tl button { white-space:nowrap; } }
+@media (min-width:1200px) and (min-aspect-ratio:11/10) {
+  main { grid-template-columns:286px minmax(0,1fr) 430px; }
+  #tl h2 { margin:0 16px 6px 18px; } #tl .c > button { padding-left:18px; padding-right:16px; } #tl li button { padding-left:32px; padding-right:16px; } #tl .y { margin-left:8px; }
+}
+@media (max-width:1199px) { #tell { gap:6px; } #tell button { letter-spacing:.02em; padding:0 2px; text-indent:.02em; line-height:1.15; white-space:normal; } }
+@media (max-width:599px) { #mapbox { margin:34px 14px 18px; height:min(50dvh, calc((100vw - 28px) / 1.15)); } #controls .speedbox { margin-left:4px; } #controls { gap:5px; } }
+@media (pointer:coarse) {                                    /* under a finger */
+  #controls button, #setbtn, #tell button { min-height:44px; } #col .evh #setbtn { min-height:32px; }
+  #tl .c > button, #tl li button { min-height:40px; align-items:center; padding-top:2px; padding-bottom:2px; }
+}
+@media (pointer:coarse) and (min-width:840px) and (min-aspect-ratio:11/10) { #tl .c > button, #tl li button { min-height:clamp(26px, calc((100dvh - 98px) / 19), 40px); } }   /* (as tall as lets the whole line be seen, its longest part open) */
+/* a phone held upright: its page is 980 px wide, shrunk to the glass, so the letters and buttons round the map are larger */
+@media (orientation:portrait) {
+  html.phone main { grid-template-columns:392px minmax(0,1fr); }
+  html.phone #year { font-size:28px; } html.phone #yearband { height:44px; } html.phone #mapbox { margin-top:52px; }
+  html.phone #tl h2, html.phone #col .evh, html.phone #col h2 { font-size:20px; } html.phone #tl h2 { height:44px; line-height:38px; }
+  html.phone #tl .c > button, html.phone #tl li button { font-size:22px; min-height:60px; } html.phone #tl .y { font-size:19px; margin-left:8px; }
+  html.phone .ev { font-size:22px; padding:9px 8px 9px 10px; } html.phone .ev .yr, html.phone .ev .ref { font-size:19px; } html.phone .empty, html.phone #rhead { font-size:22px; }
+  html.phone #col .evh span button[data-ef], html.phone #col .evh #setbtn { font-size:19px; min-height:48px; padding:2px 12px; }
+  html.phone #controls button, html.phone #controls #back, html.phone #controls #next, html.phone #speedchip { font-size:22px; min-height:68px; } html.phone #speedchip { min-height:0; min-width:96px; top:-2px; }
+  html.phone #controls #play { min-width:120px; } html.phone #controls #back, html.phone #controls #next, html.phone #controls .speedbox button { min-width:72px; font-size:30px; }
+  html.phone #tell button { font-size:19px; min-height:64px; } html.phone details.credit summary { font-size:17px; padding:10px 0; } html.phone details.credit { font-size:18px; }
+  html.phone #settings { width:700px; font-size:22px; } html.phone #settings .grp > b { font-size:19px; } html.phone #settings .grp button { font-size:21px; min-height:52px; padding:4px 16px; } html.phone #settings label { padding:8px 0; } html.phone #settings input { width:24px; height:24px; }
+  html.phone #gcard { width:600px; } html.phone #gcard h3 { font-size:36px; } html.phone #gcard .kind { font-size:17px; } html.phone #gcard .when { font-size:23px; } html.phone #gcard dl { font-size:21px; grid-template-columns:130px 1fr; } html.phone #gcard dt { font-size:16px; } html.phone #gcard .note { font-size:20px; } html.phone #gcard .x { font-size:40px; width:60px; height:60px; }
 }

@@ -7,7 +7,7 @@ import * as T from "./tracks.js";
 import * as O from "./notes.js";
 import * as C from "./clock.js";
 import {Beat, clock} from "./clock.js";
-import {cam, overlay, fit, flight, straight, toScreen, setShape, needShape, getPeek, refs, ahead, along, forget, settled, setPulse, setCam, cover as paper, setCover, blankSeen, keep, shrunk} from "./map.js";
+import {cam, overlay, fit, flight, straight, toScreen, setShape, needShape, refs, ahead, along, forget, settled, setPulse, setCam, cover as paper, setCover, blankSeen, keep, shrunk} from "./map.js";
 import {rgba, pathAt, pathLength} from "./overlay.js";
 import {hit, segBox, segX} from "./field.js";
 import * as ui from "./panels.js";
@@ -38,7 +38,7 @@ export function build() {
 const inView = (P, p) => { const r = S.VIEW(S.wideOf(P.view)).rect; return p[0] >= r[0] && p[0] <= r[0] + r[2] && p[1] >= r[1] && p[1] <= r[1] + r[3]; };
 export const okEv = (e, P) => { const k = opt.kinds, his = e.jesus && k.has("jesus"); if (!(e.track || e.s19 || k.has(e.kind) || his)) return false; if (!(e.track || his)) return !!e.px || !!e.s19 || !!e.nosite; return opt.all || !P || (e.px ? inView(P, e.px) : !!e.on || !!e.nosite); };
 S.told.ok = e => okEv(e);
-const on = (P, p, m = 0) => { if (!p) return false; const s = toScreen(p[0], p[1], P.cam); return s[0] >= m && s[1] >= m && s[0] <= cam.cw - m && s[1] <= cam.ch - getPeek() - m; };
+const on = (P, p, m = 0) => { if (!p) return false; const s = toScreen(p[0], p[1], P.cam); return s[0] >= m && s[1] >= m && s[0] <= cam.cw - m && s[1] <= cam.ch - m; };
 const lost = e => (e.s19 || e.nosite || S.isJ(e)) && !e.px;                                   // told at sea: the map has no place for it
 export const eventItem = e => ({pid: e.pid, name: S.placeName(e.pid, e.vname || e.place, S.evAt(e)), px: e.px, score: e.score, ob: e.ob, region: e.region, ev: e.id});
 const stopItems = k => { const one = k.places.length === 1; return k.places.map(p => ({...p, stop: true, px: one && p.region ? S.cen(k.pts) : p.px})); };
@@ -54,11 +54,11 @@ const blank = () => ({T: 0, i: 0, y: here.y, yr: ui.yearShown(), stop: -1, js: -
 function look(P) {                                           // all that stands on the map at rest: for the names' placing
   const sc = P.scene, only = P.close, k = P.stop >= 0 ? S.K[P.stop] : null, up = T.standing(P), c = k && S.cen(k.pts), r = up ? T.ringPx(k, P.cam) : 0, marks = T.marksOf(P, opt), far = P.cam.w / cam.cw > 2.6;
   const q = {y: P.y, cam: {...P.cam, cw: cam.cw, ch: cam.ch}, view: P.view, areas: S.areasAt(P.y, {stop: P.stop, ruin: P.told.has(RUIN.ev)}), calls: k && !P.gone && (up || P.moving || (P.y >= k.a && P.y < S.END && !S.fresh(P.y))) ? stopItems(k).filter(p => !only || only.places.has(N.norm(p.name))) : [], block: sc && sc.block, hold: sc && sc.hold, sig: sc ? sc.sig : "", ring: up ? {at: toScreen(c[0], c[1], P.cam), r} : null, camp: up && !only ? {who: k.who, P: c, r} : null,
-    wake: marks.wake, jl: marks.jl, lines: P.trail && !S.fresh(P.y) ? [P.trail.pts] : [], dots: marks.dots.concat(P.next ? [[...P.next, 14]] : []), tribes: !S.fresh(P.y) && !far && opt.tribes ? S.T.israel.allotment.filter(a => S.allotOn(a, P.y)) : [], passed: S.fresh(P.y) || only ? [] : P.passed.filter(w => on(P, w.px, 8)), panels: ui.boxes(P.y, P.held.filter(h => P.T - h.t < real(6000)).map(h => h.p)), fixed: [...(marks.fixed || []), ...pins.values()], peek: getPeek(), only};
+    wake: marks.wake, jl: marks.jl, lines: P.trail && !S.fresh(P.y) ? [P.trail.pts] : [], dots: marks.dots.concat(P.next ? [[...P.next, 14]] : []), tribes: !S.fresh(P.y) && !far && opt.tribes ? S.T.israel.allotment.filter(a => S.allotOn(a, P.y)) : [], passed: S.fresh(P.y) || only ? [] : P.passed.filter(w => on(P, w.px, 8)), panels: ui.boxes(P.y, P.held.filter(h => P.T - h.t < real(6000)).map(h => h.p)), fixed: [...(marks.fixed || []), ...pins.values()], only};
   return {q, marks: marks.M};
 }
 const near = v => Math.round(v * 100) / 100;
-const sigOf = q => JSON.stringify([S.nameRow(q.y), S.fresh(q.y) ? q.y >= 3990.5 ? 2 : 1 : 0, q.view, near(q.cam.x), near(q.cam.y), near(q.cam.w), q.cam.cw, q.cam.ch, [...q.areas].map(([sk, a]) => sk + a.facts.map(f => f.group).join()), q.calls.map(c => c.pid || c.name), !!q.ring, q.camp && q.camp.who, q.wake.map(w => w.pid + w.name), q.lines.map(l => [l[0], l[l.length - 1]]), q.jl.length, q.tribes.map(a => a.tribe), q.passed.map(w => w.pid), q.dots, q.panels, q.fixed.map(f => f.key), q.peek, q.only && q.only.key, q.sig, N.set.mode, N.set.large]);
+const sigOf = q => JSON.stringify([S.nameRow(q.y), S.fresh(q.y) ? q.y >= 3990.5 ? 2 : 1 : 0, q.view, near(q.cam.x), near(q.cam.y), near(q.cam.w), q.cam.cw, q.cam.ch, [...q.areas].map(([sk, a]) => sk + a.facts.map(f => f.group).join()), q.calls.map(c => c.pid || c.name), !!q.ring, q.camp && q.camp.who, q.wake.map(w => w.pid + w.name), q.lines.map(l => [l[0], l[l.length - 1]]), q.jl.length, q.tribes.map(a => a.tribe), q.passed.map(w => w.pid), q.dots, q.panels, q.fixed.map(f => f.key), q.only && q.only.key, q.sig, N.set.mode, N.set.large]);
 
 function open(P) {                                           // a new step: the words already read go, and the names called out whose time is over
   const b = new Beat(); P.notes = P.notes.filter(n => n.to > P.T + 1 || (n.out = P.T, b.hide(n.a, 0, fade(380)), P.over.push(n), false)); P.calls = P.calls.filter(c => c.until > P.T + 150 || (c.out = P.T, b.hide(c.a, 0, fade(320)), P.over.push(c), false)); return b;
@@ -83,7 +83,7 @@ const same = (a, b) => Math.abs(a.w / b.w - 1) < .001 && Math.hypot(a.x - b.x, a
 function* turn(P, to = {}) {                                 // to: {y, view, cam, ms: [least, most, k], at, set, nameAt, drawn(b)}
   const c0 = P.cam, b = to.b || open(P), at = to.at || 0, z0 = c0.w / cam.cw; if (to.set) Object.assign(P, to.set); if (to.y != null) P.y = to.y; if (to.view) P.view = to.view; if (to.cam) { P.cam = to.cam; P.astray = false; }
   if (P.way >= 0 && Math.floor(P.y + 1e-9) > S.WY[P.way].end) P.way = -1; if (S.inActs(P.y)) P.js = -1; if (S.fresh(P.y)) { P.trail = null; P.passed = []; } if (P.trail && P.stop >= 0 && !P.moving && P.y >= S.END) P.trail = null;
-  const go = !same(c0, P.cam); let ms = 0; if (go) { const f = (to.in ? straight : flight)(c0, P.cam), [lo, hi, k] = to.ms || FLY(); ms = opt.still ? real(350) : real(Math.min(hi, Math.max(lo, f.ms * k))); clear(P, b); if (opt.still || mode === "drag" || ms < 600) ahead(P.cam); else along(f); b.land = at + ms;
+  const go = !same(c0, P.cam); let ms = 0; if (go) { const f = (to.in ? straight : flight)(c0, P.cam), [lo, hi, k] = to.ms || FLY(); ms = opt.still ? real(350) : real(Math.min(hi, Math.max(lo, f.ms * k))); clear(P, b); if (opt.still || ms < 600) ahead(P.cam); else along(f); b.land = at + ms;
     if (opt.still) { const v = ui.veil(); b.to(v, {o: 1, onUpdate: v.draw}, at, real(150)); b.call(() => { setCam(P.cam); }, at + real(150)); const c1 = P.cam; b.ops[b.ops.length - 1][1] = () => { setCam(c1); C.touch(); }; b.to(v, {o: 0, onUpdate: v.draw}, at + real(150), real(200)); } else b.fly(f, P.cam, at, ms);
     if (to.in) { let n = 30; const u = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); while (n > 0 && !blankSeen(f(u((n - 1) / 30)))) n--; b.to(paper, {o: 0, onUpdate: () => setCover()}, at + ms * n / 30, real(1000)); } }   // the paper over the sheet's empty corner goes once that is off the screen, else when the camera rests
   const {q, marks} = look(P), sig = sigOf(q); let len = go ? at + ms : 0; if (!go) q.up = P.calls.concat(P.notes).filter(c => (c.kind === "note" ? c.to : c.until) > P.T + 600).map(c => c.item); yield;
@@ -100,8 +100,8 @@ function* turn(P, to = {}) {                                 // to: {y, view, ca
     for (const [key, o] of P.base) { const w = neu.get(key); if (w && w.actor === o.actor) continue; const ride = go && o.kind === "stop" && w; if (/^(stop|jname)$/.test(o.kind)) b.call(() => { if (pins.has("pin:" + key)) ui.on.drop("pin:" + key); }, io.o0); b.hide(o.actor, ride ? at + ms * .58 : io.o0, ride ? ms * .14 : io.o1); if (!w || w.actor !== o.actor) P.cov.delete(key); }
     for (const [key, w] of neu) { const o = P.base.get(key), o1 = w.o1 ?? 1; if (o && o.actor === w.actor) { if ((o.o1 ?? 1) !== o1) b.to(w.actor, {o: o1}, at, fade(350)); continue; } const t = (to.when && to.when(key, w)) ?? (/^(stop|camp)$/.test(w.kind) && to.nameAt != null ? to.nameAt : io.i0); w.actor.give = 1; b.show(/^(stop|jname|camp)$/.test(w.kind) ? "labels" : "names", w.actor, t, io.i1, o1); }
     P.base = neu; P.F = R.F; P.sig = sig; len = Math.max(len, at + (go ? 0 : 450)); dotsTo(P, b, R.dots, go ? at + ms * .5 : at); }
-  const y = Math.floor(P.y + 1e-9); if (mode === "drag") P.yr = y; else if (y !== P.yr) { for (const p of ui.dyingAt(y)) hold(P, b, p, at); const d = Math.abs(y - P.yr), y0 = P.yr, ex = P.y, jump = (mode !== "story" && !P.goes) || !!route.on; P.yr = y; if (d > 2) { const t = real(Math.min(1600, 700 + 2.5 * d)), p = {u: 0}; b.own(at, t); b.to(p, {u: 1, onUpdate: () => ui.year(Math.round(y0 + (y - y0) * p.u), y0 + (ex - y0) * p.u, ex, jump)}, at, t, "power2.inOut"); b.call(() => ui.year(y, ex), at + t); len = Math.max(len, at + t); b.call(() => ui.turned(y), at + t); } else b.call(() => { ui.year(y, ex); ui.turned(y); }, at); } else { const ex = P.y; b.call(() => ui.year(y, ex), at); }
-  const lists = {y: P.y, stop: P.moving ? -1 : P.stop, told: P.told, js: P.js, way: P.way, view: P.view, cam: {...P.cam}}; lists.told = new Set(P.told); b.call(() => ui.lists(lists), go ? at + ms : at);
+  const y = Math.floor(P.y + 1e-9); if (y !== P.yr) { for (const p of ui.dyingAt(y)) hold(P, b, p, at); const d = Math.abs(y - P.yr), y0 = P.yr, ex = P.y, jump = (mode !== "story" && !P.goes) || !!route.on; P.yr = y; if (d > 2) { const t = real(Math.min(1600, 700 + 2.5 * d)), p = {u: 0}; b.own(at, t); b.to(p, {u: 1, onUpdate: () => ui.year(Math.round(y0 + (y - y0) * p.u), y0 + (ex - y0) * p.u, ex, jump)}, at, t, "power2.inOut"); b.call(() => ui.year(y, ex), at + t); len = Math.max(len, at + t); b.call(() => ui.turned(y), at + t); } else b.call(() => { ui.year(y, ex); ui.turned(y); }, at); } else { const ex = P.y; b.call(() => ui.year(y, ex), at); }
+  const lists = {y: P.y, stop: P.moving ? -1 : P.stop, told: P.told, js: P.js, way: P.way, view: P.view, cam: {...P.cam}}; lists.told = new Set(P.told); b.call(() => ui.now(lists), go ? at + ms : at);
   b.until(len); return b;
 }
 function dotsTo(P, b, D, at) {                               // the map's own dots: only those that differ fade
@@ -163,7 +163,7 @@ function farNext(P, view, home) {                            // the view the nex
   if (!roams(view) || P.last == null) return null; const a = nextAct(P, P.i); if (!a || a.t !== "event" || ACTS.indexOf(a) >= P.last || (P.only && !P.only(a))) return null;
   const e = a.e, v = P.view; P.view = view; const here1 = viewOf(P, a) === view; P.view = v; return here1 && e.px && e.k == null && !lost(e) && !on({cam: home}, e.px) && !battleOf(P, e) ? outTo(view, home, e.px) : null; }
 function outTo(v, home, px) {                                // the map brought to a place out of sight: opened out to hold it, or moved over at the same scale
-  if (!ranges(v)) return wayWide({cam: home}, [px]); const z = home.w / cam.cw, h = z * (cam.ch - getPeek()), y0 = home.y - getPeek() / 2 * z, to = (c, p, half) => c + Math.sign(p - c) * Math.max(0, Math.abs(p - c) - half);
+  if (!ranges(v)) return wayWide({cam: home}, [px]); const z = home.w / cam.cw, h = z * cam.ch, y0 = home.y, to = (c, p, half) => c + Math.sign(p - c) * Math.max(0, Math.abs(p - c) - half);
   return fit([to(home.x, px[0], home.w * .25) - home.w / 2, to(y0, px[1], h * .25) - h / 2, home.w, h]);
 }
 function* homeward(P) { const h = P.home; P.home = null; if (h && !same(P.cam, h)) { yield* gate(P); yield* put(P, yield* turn(P, {y: P.y, cam: h, ms: NEAR()})); } }   // back from an event that lay out of sight
@@ -272,7 +272,7 @@ function* gap(P) {                                           // the years the ma
 }
 
 // ---- where the story stands at a year, at rest
-let mode = null, under = null, since = null, want = null, dragT = 0, soon = null;   // since: the step the story has just gone on from
+let mode = null, under = null, since = null, soon = null;   // since: the step the story has just gone on from
 const mainAt = y => { const whole = Number.isInteger(y); let n = -1; for (const a of MAIN) { if (a.yr > y + 1e-9) break; if ((a.t === "way" && whole ? S.WY[a.j].due : a.y) <= y + 1e-9) n = a.m; } return n; };
 export function rest(y, m = mainAt(y)) {                     // m: the last of the main acts done
   const P = blank(), yr = Math.floor(y + 1e-9), last = t => { for (let n = m; n >= 0; n--) if (MAIN[n].t === t) return MAIN[n].j; return -1; }, fr = S.fresh(y), acts = S.inActs(y), w = last("way"), L = S.WY[w];
@@ -286,7 +286,7 @@ function take(P, o = {}) {                                   // what is on the s
 }
 // every start goes this way: what is on the screen is taken over, the map comes to rest at a year, then what follows is told
 function begin(kind, y, o = {}, after = null) {
-  if (started && kind !== "start") started();   clearTimeout(dragT); dragT = 0; if (soon) soon.kill(); soon = null; const R = leave(), P = rest(y, o.m), b = take(P, R ? {...o, remake: true} : o), oc = R && o.cam === null ? R.moving || R.sized ? undefined : R.cam : o.cam;   // (R: the reader had the map: its names are the story's again, placed afresh, and where it was to stay as it is, the story's own view is meant)
+  if (started && kind !== "start") started();   if (soon) soon.kill(); soon = null; const R = leave(), P = rest(y, o.m), b = take(P, R ? {...o, remake: true} : o), oc = R && o.cam === null ? R.moving || R.sized ? undefined : R.cam : o.cam;   // (R: the reader had the map: its names are the story's again, placed afresh, and where it was to stay as it is, the story's own view is meant)
   if (R && here.wide && paper.o > 0) b.to(paper, {o: 0, onUpdate: () => setCover()}, 0, 600); if (o.i != null) P.i = o.i; for (const id of o.told || []) P.told.add(id);
   const {v, r} = viewHere(y, P); const F = o.fight, stay = !!F && o.stay !== false && !!F.home && !here.wide && !cam.moving && same(F.cam, P.cam); let c = stay ? null : oc === undefined || here.wide || here.fight ? fit(r) : oc; P.fight = F ? {...F, stay} : null; here.fight = P.fight; if (stay) P.close = F.close;   /* in a battle the map stays where it is */ P.home = (c && !(R && c === R.cam)) || here.wide || stay ? null : here.home; if (o.direct && c) { setCam(c); P.cam = {x: c.x, y: c.y, w: c.w}; } if (c && same(P.cam, c)) c = null;
   mode = kind; since = null; state.going = true; clock.on = true; const wide = here.wide && !R, ms = wide ? [4000, 5000, 2] : o.ms || (here.wide ? FLY() : [700, 1500, 1]); Object.assign(here, {y, i: P.i, m: P.m, leg: c ? -9 : P.m, wide: false, busy: false, home: P.home, p: {...P, view: v, told: new Set(P.told)}});
@@ -311,11 +311,6 @@ export function play(v) {
 }
 export function jump(y, ms) { routeOff(); ui.clearRows(); begin("jump", y, {ms}); }   // the map at rest at a year: a link, a key
 export function hands() { routeOff(); stopPlay(); ui.clearRows(); if (soon) soon.kill(); soon = null; C.stop(); clock.on = true; state.going = false; mode = null; }   // the reader's hand on the time line
-export function drag(y) { want = y; if (!dragT) dragT = setTimeout(() => { dragT = 0; here.wide = false; begin("drag", want, {ms: [350, 900, .6]}); }, 80); }
-export function settle(y) {                                  // let go: at a stop, the last journey into it runs; elsewhere the map rests
-  clearTimeout(dragT); dragT = 0; routeOff(); ui.clearRows(); const i = S.fresh(y) || y >= S.END ? -1 : S.idxAt(y), t = i > 0 && Math.abs(S.K[i].a - y) < 1e-6 && MAIN.find(a => a.t === "stop" && a.j === i); if (!t || here.wide) return begin("jump", y); under = null;
-  begin("step", y, {m: MAIN.find(a => a.t === "stop" && a.j === i - 1).m}, function* (P) { const lo = P.i; yield* act(P, t); P.i = lo; yield* story(P, t.i, a => !!a.e && S.evAt(a.e) <= y + 1e-9); P.i = t.i + 1; yield* put(P, new Beat(1)); });
-}
 // one main act forward or back: its own year's events with it, then the story goes on where Play is on, else it waits
 function standsAt(d) {                                       // where a press counts from: what a step under way goes to; while the story is told, what its year has come to
   if (state.going && mode === "step" && under) return under.t.m; if (d < 0 && state.going && mode === "story" && since && clock.t - since.t < real(4000)) return since.m;   // (Back again soon after a step: one further)
@@ -338,10 +333,6 @@ export function step(d) {
   const w = d > 0 && undrawn(); if (w) return stepTo(w, d, true);
   const m = standsAt(d), a = MAIN[m], t = d < 0 && !state.going && a && a.t === "way" && here.y - a.y > .5 ? a : MAIN[m + d]; if (t) stepTo(t, d);   // (Back, more than half a year after a journey's leg: that leg)
 }
-export function move(d) {                                    // the moves of Jesus, one forward or back, from any year
-  here.jFrom = here.wFrom = -1; const w = d > 0 && undrawn(); if (w && w.t === "jmove") return stepTo(w, d, true);
-  const u = state.going && mode === "step" && under ? under.t : null, y = u ? u.y : here.y, N = S.JS.length; if (S.inActs(y) && d > 0) return; const i = here.wide ? -1 : S.inActs(y) ? N : u ? u.t === "jmove" ? u.j : -1 : S.fresh(y) ? here.js : -1, j = d > 0 ? i + 1 : i < 0 ? 0 : i - 1; if (j < 0 || j >= N) return; stepTo(MAIN.find(a => a.t === "jmove" && a.j === j), d);
-}
 // the same place seen again: after a setting, a new size of the window, or the key's fading
 const held_on = (f, more) => { if (lent.redo !== afresh) lent.redo = f; Object.assign(lent, more); place(true); };   // while the reader has the map only its names are placed anew, and the story's own view when it goes on
 export const again = o => lent ? held_on(() => redo(o)) : redo(o);
@@ -360,7 +351,7 @@ function light() {                                           // the reader takes
 }
 export function opening(y, link) {
   if (leave()) { G.killTweensOf(cam); G.killTweensOf(paper, "hand"); Object.assign(cam, {free: 0, big: 1, moving: false}); paper.hand = 0; } C.stop(); for (const L of Object.values(overlay.L)) for (const o of [...L]) if (o.role) overlay.remove(o); const on = S.areasAt(y, {stop: -1}); dark = !link; for (const v of A.values()) G.killTweensOf(v); for (const [sk, v] of A) if (!on.has(sk)) { v.v = 0; setShape(sk, 0); } for (const [sk, a] of on) { needShape(sk); const o = dark ? 0 : a.o; strength(sk).v = o; setShape(sk, o); } setCover(link ? 0 : 1); DOTS.clear(); setCam(fit(S.viewRect("nations"))); mode = null; state.going = false; clock.on = true; stopPlay();
-  Object.assign(here, {wide: true, y, i: 0, m: -1, leg: -1, stop: -1, js: -1, way: -1, view: "nations", busy: false, r: 0, F: null, home: null, told: new Set()}); ui.clearRows(); ui.agesRest(); ui.pulse(null); ui.year(Math.floor(y + 1e-9), y); ui.lists({y, stop: -1, told: new Set(), js: -1, way: -1, view: "nations", cam: {...cam}}); C.touch();
+  Object.assign(here, {wide: true, y, i: 0, m: -1, leg: -1, stop: -1, js: -1, way: -1, view: "nations", busy: false, r: 0, F: null, home: null, told: new Set()}); ui.clearRows(); ui.agesRest(); ui.pulse(null); ui.year(Math.floor(y + 1e-9), y); ui.now({y, stop: -1, told: new Set(), js: -1, way: -1, view: "nations", cam: {...cam}}); C.touch();
 }
 export const early = y => along(straight(cam, fit(viewHere(y, rest(y)).r)));   // the ground of the opening's way in, called for while the whole map stands still
 export function choose(y) { here.jFrom = S.jsIdxAt(y); here.wFrom = S.wIdxAt(y); opening(y); forget(); early(y); soon = C.later(() => { soon = null; if (!state.playing && here.wide) play(true); }, 2000); }   // a choice from the start box: two seconds on the whole map, then Play by itself
@@ -376,7 +367,7 @@ function unhush(o, ms = 200, wait = 0) { o.off = false; o.hold = undefined; G.ki
 export function grab() {                                     // the reader's hand on the map
   if (roaming()) return; if (lent) { lent.back.kill(); lent.back = null; }
   else {
-    if (started) started(); if (soon) soon.kill(); soon = null; clearTimeout(dragT); dragT = 0; const at = {x: cam.x, y: cam.y, w: cam.w}, F = here.F; let c = at, moving = cam.moving;
+    if (started) started(); if (soon) soon.kill(); soon = null; const at = {x: cam.x, y: cam.y, w: cam.w}, F = here.F; let c = at, moving = cam.moving;
     if (state.going && mode !== "story" && mode !== "step") { stopPlay(); C.finish(); c = {x: cam.x, y: cam.y, w: cam.w}; moving = false; setCam(at); }   // (on its way to a year: that year at once)
     lent = {cam: c, moving, F: here.F || F, w0: at.w, w: moving ? 0 : c.w, job: 0, back: null, redo: null, sized: false}; if (state.going) clock.on = false; const y = Math.floor(here.y + 1e-9); if (ui.yearShown() !== y) ui.year(y, here.y); ui.unveil(); forget();
   }
@@ -390,7 +381,7 @@ export function place(fresh = false) {                       // the names placed
 function* placing(me, fresh) {
   const {cw, ch, w, big: B} = cam, z = w / cw * B, P = Object.assign(blank(), here.wide ? null : here.p, {cam: {x: cam.x, y: cam.y, w, free: 1}, close: null, scene: null}), dying = P.held.filter(h => P.T - h.t < real(6000)).map(h => h.p), at = p => [((p[0] - P.cam.x) * cw / w + cw / 2) / B, ((p[1] - P.cam.y) * cw / w + ch / 2) / B];
   if (S.fresh(P.y) && !S.inActs(P.y)) P.view = z / refs().z < .55 ? "galilee" : /^(galilee|jerusalem|city)$/.test(P.view) ? "judea" : P.view;   // in the Gospel years seen near: lettered as their own near views are
-  cam.cw = cw / B; cam.ch = ch / B; let L; try { L = look(P); } finally { cam.cw = cw; cam.ch = ch; } const {q, marks} = L; if (B > 1) { q.peek = getPeek() / B; q.panels = ui.boxes(P.y, dying).map(b => b.map(v => v / B)); }   // (letters drawn larger: placed as on a smaller screen)
+  cam.cw = cw / B; cam.ch = ch / B; let L; try { L = look(P); } finally { cam.cw = cw; cam.ch = ch; } const {q, marks} = L; if (B > 1) { q.panels = ui.boxes(P.y, dying).map(b => b.map(v => v / B)); }   // (letters drawn larger: placed as on a smaller screen)
   const block = q.block = {boxes: [], segs: [], rounds: [], pids: new Set()}; for (const o of on_map("call", "note", "battle")) { if ((o.o ?? 1) * (o.group ? o.group.o : 1) < .05) continue;   // what the story has up is held there: the names keep clear of it
     if (o.canvas) { const p = at([o.x, o.y]); block.boxes.push([p[0] + o.ox + 3, p[1] + o.oy + 3, p[0] + o.ox + o.w - 3, p[1] + o.oy + o.h - 3]); const id = o.item ? o.item.pid : /^p:/.test(o.key || "") ? o.key.slice(2) : null; if (id) block.pids.add(id); const t = o.item ? o.item.name : o.title; if (t) block.pids.add(N.norm(t)); }
     else if (o.kind === "circle") { const r = o.mr != null ? Math.min(o.maxr ?? 1e9, Math.max(o.minr ?? 0, o.mr / z) + (o.more || 0)) : o.r; block.rounds.push([...at([o.x, o.y]), r, r > 40]); } else if (o.kind === "line") { const p = o.pts.map(at); for (let i = 1; i < p.length; i++) block.segs.push([...p[i - 1], ...p[i]]); } }
