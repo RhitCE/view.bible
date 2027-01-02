@@ -1,6 +1,7 @@
 // notes.js: the words shown on the map: a verse beside its place, a birth or a death on its small card, an event with no
 // place out at sea. Each is set and placed ahead of its time, clear of the names called out, the journeys and the panels.
 import * as S from "./story.js";
+import * as CITY from "./city.js";
 import {isWater} from "./map.js";
 import {INK, lineWidth, drawRuns} from "./text.js";
 import {hit, segBox, segX, area, off} from "./field.js";
@@ -80,6 +81,7 @@ function cost(F, b, segs, at, o, lim = Infinity) {          // (no further than 
     if (F.cross("way", s, 9)) c += 130; if (path) { const p = path; if (p.length > 1) { const g = Math.atan2(s[3] - s[1], s[2] - s[0]) - Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]); if (Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) < .4) c += 300; } } }
   if (o.dry && segs.some(s => F.wetLine(s))) c += 500;
   if (o.lake) c += F.wet(b) * 5000;
+  if (F.town) c += CITY.covered(F, b) * 260;
   return c;
 }
 function leadered(F, P, D, w, o) {                           // the paper at the end of a leader: w {sx, sy, L, a}

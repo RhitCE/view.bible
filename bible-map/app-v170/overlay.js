@@ -58,7 +58,7 @@ function ears(ring) {                              // a closed outline cut into 
 }
 
 // the things drawn, by the order they lie in: the lowest first
-export const ORDER = ["fire", "marks", "names", "tracks", "discs", "battle", "stops", "labels", "notes", "blinks"];
+export const ORDER = ["city", "fire", "marks", "names", "tracks", "discs", "battle", "stops", "labels", "notes", "blinks"];
 export class Overlay {
   constructor(cam) {
     this.id = "overlay"; this.type = "custom"; this.renderingMode = "2d"; this.cam = cam; this.L = {}; for (const k of ORDER) this.L[k] = new Set();

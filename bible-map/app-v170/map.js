@@ -9,9 +9,9 @@ setWorkerUrl(at("../../lib/maplibre-gl-worker.mjs")); setMaxParallelImageRequest
 export const SHEET = {x: -19712, y: -14336, side: 32768};    // the flat sheet the whole map lies on, in map px
 export function lngLat(x, y) { const Y = (y - SHEET.y) / SHEET.side; return [(x - SHEET.x) / SHEET.side * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * Y))) * 180 / Math.PI]; }
 const LAND = [755.91, 944.88];                               // the land's own window, map px
-const RECT = {t: [-13417.32, -5102.36, 20409.4, 14362.2], o: [-2078.74, -2078.74, 7940, 4540], m: [-2078.74, -566.93, 3402.5, 3025], n: [-1322.84, 0, 2078.84, 1700.93], j: [268, 0, 389, 350], k: [246, 503, 334, 305]};   // j, k: Galilee and Jerusalem again, for their near views (tools/make_near.py): its ground cover, the heights as measured, the small streams
-const SETS = ["t", "o", "m", "n", "j", "k"], BOX = {j: 1, k: 1}, NIGH = [.42, .6];      // NIGH: the nearer ground comes in between these shares of the land's own scale
-const Z = {t: [0, 5], o: [2, 6], m: [3, 7], n: [4, 8], j: [6, 9], k: [6, 9]};
+const RECT = {t: [-13417.32, -5102.36, 20409.4, 14362.2], o: [-2078.74, -2078.74, 7940, 4540], m: [-2078.74, -566.93, 3402.5, 3025], n: [-1322.84, 0, 2078.84, 1700.93], j: [268, 0, 389, 350], k: [246, 503, 334, 305], c: [348, 652, 40, 48]};   // j, k: Galilee and Jerusalem again, for their near views (tools/make_near.py): its ground cover, the heights as measured, the small streams
+const SETS = ["t", "o", "m", "n", "j", "k", "c"], CLOSE = [.11, .2], BOX = {j: 1, k: 1}, NIGH = [.42, .6];      // NIGH: the nearer ground comes in between these shares of the land's own scale
+const Z = {t: [0, 5], o: [2, 6], m: [3, 7], n: [4, 8], j: [6, 9], k: [6, 9], c: [10, 13]};   // c: Jerusalem and round it, for the views nearer still (tools/make_city_ground.py); CLOSE: the map px to a css px it comes in between
 export const inNear = (x, y) => Object.keys(BOX).some(k => { const R = RECT[k]; return x > R[0] + 12 && x < R[0] + R[2] - 12 && y > R[1] + 12 && y < R[1] + R[3] - 12; });   // on the nearer ground
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -27,12 +27,12 @@ export function start(node, story) {
   for (const k of SETS) {
     const [x, y, w, h] = RECT[k], a = lngLat(x, y + h), b = lngLat(x + w, y);
     src["g_" + k] = {type: "raster", tiles: [at("../../img/ground/") + k + "/{z}/{x}/{y}.webp"], tileSize: tileSize(), minzoom: Z[k][0], maxzoom: Z[k][1], bounds: [a[0], a[1], b[0], b[1]]};
-    if (!BOX[k]) lay.push({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 1, "raster-resampling": "linear"}});
+    if (!BOX[k] && k !== "c") lay.push({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 1, "raster-resampling": "linear"}});
   }
   src.borders = {type: "geojson", data: at("../../story/borders.json") + (ver ? "?" + ver : ""), promoteId: "sk", tolerance: .25, buffer: 32, maxzoom: 10};
   const line = (id, w, c, o, extra) => ({id, type: "line", source: "borders", layout: {"line-join": "round", "line-cap": "round"}, paint: {"line-color": c, "line-width": w, "line-opacity": o, ...extra}});
   lay.push({id: "areas", type: "background", paint: {"background-opacity": 0}},
-    ...Object.keys(BOX).map(k => ({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 0, "raster-resampling": "linear"}})),   // over the lands' colours, under their borders
+    ...Object.keys(BOX).map(k => ({id: "g_" + k, type: "raster", source: "g_" + k, paint: {"raster-fade-duration": 0, "raster-opacity": 0, "raster-resampling": "linear"}})), {id: "g_c", type: "raster", source: "g_c", paint: {"raster-fade-duration": 0, "raster-opacity": 0, "raster-resampling": "linear"}},   // over the lands' colours, under their borders
     line("chosen", 5, "#000000", ["case", ["boolean", ["feature-state", "chosen"], false], .45, 0], {"line-blur": 3}),
     line("pulse2", 7, ["get", "c"], ["*", .22, ["number", ["feature-state", "p"], 0]]), line("pulse1", 2.4, ["get", "c"], ["*", .7, ["number", ["feature-state", "p"], 0]]),
     line("borders", 1.3, ["get", "c"], ["*", .9, ["number", ["feature-state", "o"], 0]]),
@@ -79,12 +79,12 @@ export function grounds(c = cam) {                           // each drawing's s
   return {t: beyond ? 1 : smooth(1.3, 1.45, s), o: 1 - smooth(1.45, 1.6, s), m: 1 - smooth(2.6, 3.1, z), n: 1 - smooth(1.6, 2.1, z)};
 }
 const zoomOf = z => Math.log2(64 / z);                       // the engine's zoom for z map px to a css px
-const since = k => k === "t" ? 0 : Math.max(0, zoomOf(k === "o" ? 1.62 * ovZ() : (k === "m" ? 3.15 : k === "n" ? 2.15 : NIGH[1] + .01) * zRef()));   // the engine's zoom a drawing comes in at
+const since = k => k === "t" ? 0 : k === "c" ? zoomOf(CLOSE[1] * 1.01) : Math.max(0, zoomOf(k === "o" ? 1.62 * ovZ() : (k === "m" ? 3.15 : k === "n" ? 2.15 : NIGH[1] + .01) * zRef()));   // the engine's zoom a drawing comes in at
 function groundRule() {
   if (!engine || !engine.getLayer("g_t")) return;
   const curve = (f, a, b, r) => { const e = ["interpolate", ["linear"], ["zoom"]], n = 8, S = []; for (let i = 0; i <= n; i++) { const s = a + (b - a) * i / n; S.push([zoomOf(s * r), f(s)]); } for (const [z, v] of S.reverse()) e.push(z, v); return e; };
   const o = curve(s => 1 - smooth(1.45, 1.6, s), 1.45, 1.6, ovZ()), m = curve(s => 1 - smooth(2.6, 3.1, s), 2.6, 3.1, zRef()), n = curve(s => 1 - smooth(1.6, 2.1, s), 1.6, 2.1, zRef()), j = curve(s => 1 - smooth(NIGH[0], NIGH[1], s), NIGH[0], NIGH[1], zRef());
-  engine.setPaintProperty("g_o", "raster-opacity", o); engine.setPaintProperty("g_m", "raster-opacity", m); engine.setPaintProperty("g_n", "raster-opacity", n); for (const k in BOX) engine.setPaintProperty("g_" + k, "raster-opacity", j);
+  engine.setPaintProperty("g_o", "raster-opacity", o); engine.setPaintProperty("g_m", "raster-opacity", m); engine.setPaintProperty("g_n", "raster-opacity", n); for (const k in BOX) engine.setPaintProperty("g_" + k, "raster-opacity", j); engine.setPaintProperty("g_c", "raster-opacity", curve(s => 1 - smooth(CLOSE[0], CLOSE[1], s), CLOSE[0], CLOSE[1], 1));
   for (const k of SETS.slice(1)) engine.setLayerZoomRange("g_" + k, since(k), 24);
 }
 
@@ -109,9 +109,11 @@ export function fit(r) {                                     // the camera that 
 }
 // the reader's own camera: always on the ground, no wider than the whole map, no nearer than twice what its ground is drawn for; past the edge of a finer drawing that limit eases out to the next one's
 const FINE = {t: .5, o: 1, m: 2, n: 4}, EASE = 240;          // each drawing's dots to a map px; map px
+export const closer = {on: () => false};                      // does the city stand, to be seen nearer than the land
 function nearest(x, y) {
   const at = k => devicePixelRatio / shrunk() * cam.cw / (2 * FINE[k]); let w = at("t");
   for (const k of ["o", "m", "n"]) { const R = RECT[k], d = Math.hypot(Math.max(R[0] - x, 0, x - R[0] - R[2]), Math.max(R[1] - y, 0, y - R[1] - R[3])); if (d < EASE) w = at(k) * Math.pow(w / at(k), smooth(0, EASE, d)); }
+  if (closer.on()) { const R = RECT.c, v = cam.cw / (110 * shrunk()), d = Math.hypot(Math.max(R[0] + 9 - x, 0, x - R[0] - R[2] + 9), Math.max(R[1] + 9 - y, 0, y - R[1] - R[3] + 9)); if (d < 12) w = v * Math.pow(w / v, smooth(0, 12, d)); }   // the city: twenty times nearer
   return w;
 }
 export function keep(c, w0 = Infinity) {                     // w0: the width of the story's own view, never too near

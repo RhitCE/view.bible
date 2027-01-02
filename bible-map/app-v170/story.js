@@ -3,7 +3,7 @@
 const ver = (import.meta.url.match(/\/app-(v\d+)\//) || [])[1], at = f => new URL("../../story/" + f + ".json" + (ver ? "?" + ver : ""), import.meta.url).href;   // (as posted, the programs stand in a folder of their version, and the story is read by it: old and new never mix)
 export const fileOf = at;
 export const T = {};                                         // the story's data
-export const FILES = ["years", "areas", "israel", "jesus", "ways", "events", "names", "places", "people", "battles", "routes", "summary"];
+export const FILES = ["years", "areas", "israel", "jesus", "ways", "events", "names", "places", "people", "battles", "routes", "summary", "city"];
 // how the story is told, one of three ways (the owner, 12/28/2026; the map opens with the short one, summary): events, each
 // event's title and its reference and no other words (bare); summary, each event in one to three short sentences; scripture, in
 // Scripture's own words. The first two go at a quicker pace (short)
@@ -58,7 +58,8 @@ export const wayNow = y => { const i = wIdxAt(y), L = WY[i]; if (y >= JFROM - 1e
 // ---- the view a year rests in
 export const VIEW = v => T.years.views[v], wideOf = v => VIEW(v).of || v;   // of: a nearer look at another view, whose events and battles it keeps
 export const nearer = y => { const N = VIEW("gilgal"); return y < END && Math.floor(y + 1e-9) >= N.years[0] && Math.floor(y + 1e-9) <= N.years[1]; };   // the years the map stays near in, 2553 to 2559, wherever it goes; its battles alone have their own (12/30/2026)
-export function jesusRest(i) { const s = JS[i], r = VIEW("canaan").rect; if (!s || s.view === "canaan" || i < 1) return s ? s.view : "canaan";
+export const inCity = p => { const r = VIEW("city").rect; return !!p && p[0] > r[0] && p[0] < r[0] + r[2] && p[1] > r[1] && p[1] < r[1] + r[3]; };   // at Jerusalem or close by it, to Bethany
+export function jesusRest(i) { const s = JS[i], r = VIEW("canaan").rect; if (s && i > 0 && inCity(s.px)) return "city"; if (!s || s.view === "canaan" || i < 1) return s ? s.view : "canaan";
   const inR = q => q.px[0] > r[0] && q.px[0] < r[0] + r[2] && q.px[1] > r[1] && q.px[1] < r[1] + r[3]; return inR(s) && !inR(JS[i - 1]) ? "canaan" : s.view; }
 export const told = {ok: () => true};                         // which events are told (the kinds asked for): only those move the year's view
 function kingsView(y) { const i = wIdxAt(y), L = i >= 0 && WY[i].kings ? WY[i] : null; if (L && !Number.isInteger(y) && L.a > y - .001) return L.view;

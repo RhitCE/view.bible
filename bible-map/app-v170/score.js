@@ -44,7 +44,7 @@ export const eventItem = e => ({pid: e.pid, name: S.placeName(e.pid, e.vname || 
 const stopItems = k => { const one = k.places.length === 1; return k.places.map(p => ({...p, stop: true, px: one && p.region ? S.cen(k.pts) : p.px})); };
 const holdFor = (name, more = "") => Math.max(2400, 1000 + (String(name || "").length + more.length) / 17 * 1000) + 600;
 const viewOf = (P, a) => { const e = a.e; if (e && (e.kings || e.acts) && e.v) return e.v; if (a.y < S.K[0].a) return e && e.id === BABEL ? "shinar" : S.viewAt(a.yr); return e && P.stop >= 0 && S.nearer(a.y) ? "gilgal" : P.view; };
-const ranges = v => S.wideOf(v) !== v, roams = v => ranges(v) || (short() && opt.all);   // ranges: the map goes to what lies out of sight as near as it is, and does not open out
+const ranges = v => S.wideOf(v) !== v && v !== "city", roams = v => ranges(v) || v === "city" || (short() && opt.all);   // ranges: the map goes to what lies out of sight as near as it is, and does not open out
 
 // ---- the planner's own picture of the screen
 let A = new Map(), DOTS = new Map(), ids = 0;                // the areas' strengths and the dots, as the clock moves them
@@ -114,7 +114,7 @@ function room(P) { const F = P.F.copy(); if (P.scene && P.scene.now) P.scene.str
 const ringOf = P => { if (!T.standing(P)) return {ring: 0, at: [0, 0]}; const k = S.K[P.stop], c = S.cen(k.pts); return {ring: T.ringPx(k, P.cam), at: toScreen(c[0], c[1], P.cam)}; };
 export function callUp(P, b, at, items, hold, o = {}) {      // the places' names called out; gives back the first, as it stands
   let first = null; if (N.set.mode === "off") return null;
-  for (const it of items) { const key = "p:" + (it.pid || it.name), st = P.base.get(key), old = P.calls.find(c => c.key === key); if (st && (st.kind === "stop" || st.kind === "jname")) { first ||= st; continue; } if (old) { old.until = Math.max(old.until, P.T + at + hold); first ||= old.item; continue; }
+  for (const it of items) { const key = "p:" + (it.pid || it.name), st = P.base.get(key), old = P.calls.find(c => c.key === key); if (st && (st.kind === "stop" || st.kind === "jname")) { first ||= st; continue; } const own = P.base.get("q:" + it.pid); if (own) { first ||= own; continue; } if (old) { old.until = Math.max(old.until, P.T + at + hold); first ||= old.item; continue; }
     const F = room(P), r = N.callOut(F, it, P.y, {...ringOf(P), hard: F.hard(), fits: o.fits, must: o.must}); if (!r) continue; const a = N.makeSprite(r); a.role = "call"; a.key = key; a.title = r.name; r.actor = a; b.show("labels", a, at, fade(NOTES)); P.calls.push({id: ++ids, kind: "call", key, item: r, a, pid: it.pid, since: P.T + at, until: P.T + at + hold}); first ||= r; }
   return first;
 }
@@ -191,7 +191,8 @@ function* event(P, a, w = {}) {                              // one event. w: {p
 const F0 = () => true;
 const stopPoint = (P, k) => k.places.length === 1 && !k.places[0].region && k.places[0].px ? S.dotOf(k.places[0].pid) || k.places[0].px : S.cen(k.pts);
 function jesusDisc(P, b, e) {                                // the disc where He is; faded where the map cannot show the place
-  if (P.js < 0 || !S.isJ(e)) return; const m = P.marks.get("jd"), s = S.JS[P.js]; if (!m) return; const o = e.id === s.ev || (e.px && Math.hypot(e.px[0] - s.px[0], e.px[1] - s.px[1]) < .5) ? 1 : 0; if (m.o !== o) { b.to(m.a, {o}, 0, 300); m.o = o; }
+  if (P.js < 0 || !S.isJ(e)) return; const m = P.marks.get("jd"), s = S.JS[P.js]; if (!m) return; const t = e.temple && P.view === "city" ? e.px : null, to = t || s.px; if ((m.to || s.px) !== to) { m.to = to; if (m.o) b.to(m.a, {x: to[0], y: to[1]}, 0, fade(500), "power1.inOut"); else b.call(() => { m.a.x = to[0]; m.a.y = to[1]; }, 0); }   // (in the temple, seen near: there)
+  const o = t || e.id === s.ev || (e.px && Math.hypot(e.px[0] - s.px[0], e.px[1] - s.px[1]) < .5) ? 1 : 0; if (m.o !== o) { b.to(m.a, {o}, 0, 300); m.o = o; }
 }
 function* people(P, a, b, w) {                               // births and deaths at one place and year: one card, each line in its turn
   const e = a.e, run = [e], idx = [P.i]; for (let n = P.i + 1; n < ACTS.length && !w.only; n++) { const x = ACTS[n]; if (skip(P, x) && x.t === "event") continue; if (x.t !== "event" || x.yr !== a.yr || x.e.k != null || !S.personOf(x.e) || x.e.pid !== e.pid || !on(P, x.e.px) || (short() && S.noteOf(x.e))) break; run.push(x.e); idx.push(n); }
@@ -253,6 +254,7 @@ const legDone = m => () => { here.leg = m; };
 function* jesus(P, j) {
   const q = S.JS[j], p = S.JS[j - 1]; yield* gate(P); if (j === 0 || P.js !== j - 1) { const b = yield* turn(P, {y: q.a, view: q.view, cam: q.view !== P.view ? fit(S.viewRect(q.view)) : null, ms: [700, 1500, 1], set: {js: j}}); b.until(b.len + after()); b.call(legDone(P.m), b.land || 0); return yield* put(P, b); }
   if (P.astray || q.view !== P.view || !held(P, p) || !held(P, q)) { const b = yield* turn(P, {view: q.view, cam: fit(S.viewRect(q.view)), ms: FLY()}); yield* put(P, b); }
+  { const d = P.marks.get("jd"); if (d && d.to && d.to !== p.px) { const b = open(P), t = d.o ? fade(400) : 1; b.to(d.a, {x: p.px[0], y: p.px[1]}, 0, t, "power1.inOut"); b.until(t); yield* put(P, b); } if (d) d.to = q.px; }   // (from the temple, back to the stop its line starts from)
   const z = P.cam.w / cam.cw, T1 = legMs([Math.hypot(q.px[0] - p.px[0], q.px[1] - p.px[1]) / z]), disc = P.marks.get("jd"), b = yield* turn(P, {y: q.a, set: {js: j}, move: true, when: (key, w) => key === "p:" + q.pid || key === "js" + q.pid ? T1 + 100 : null});
   const line = P.marks.get("jl" + j); b.own(0, T1); if (line) { line.a.u = 0; b.to(line.a, {u: 1}, 0, T1, "none"); } if (disc) { b.to(disc.a, {o: 1}, 0, 150); disc.o = 1; b.to(disc.a, {x: q.px[0], y: q.px[1]}, 0, T1, "none"); disc.at = q.px; } b.call(legDone(P.m), T1);
   const n = short() ? null : S.T.events.moves[q.ev]; let t = 0; if (n) t = yield* noteUp(P, b, 60, n, p.px, {path: [p.px, q.px], keep: [q.px], from: 4}); b.len = T1 + after(); yield* put(P, b);
@@ -387,7 +389,7 @@ export function place(fresh = false) {                       // the names placed
 }
 function* placing(me, fresh) {
   const {cw, ch, w, big: B} = cam, z = w / cw * B, P = Object.assign(blank(), here.wide ? null : here.p, {cam: {x: cam.x, y: cam.y, w, free: 1}, close: null, scene: null}), dying = P.held.filter(h => P.T - h.t < real(6000)).map(h => h.p), at = p => [((p[0] - P.cam.x) * cw / w + cw / 2) / B, ((p[1] - P.cam.y) * cw / w + ch / 2) / B];
-  if (S.fresh(P.y) && !S.inActs(P.y)) P.view = z / refs().z < .55 ? "galilee" : /^(galilee|jerusalem)$/.test(P.view) ? "judea" : P.view;   // in the Gospel years seen near: lettered as their own near views are
+  if (S.fresh(P.y) && !S.inActs(P.y)) P.view = z / refs().z < .55 ? "galilee" : /^(galilee|jerusalem|city)$/.test(P.view) ? "judea" : P.view;   // in the Gospel years seen near: lettered as their own near views are
   cam.cw = cw / B; cam.ch = ch / B; let L; try { L = look(P); } finally { cam.cw = cw; cam.ch = ch; } const {q, marks} = L; if (B > 1) { q.peek = getPeek() / B; q.panels = ui.boxes(P.y, dying).map(b => b.map(v => v / B)); }   // (letters drawn larger: placed as on a smaller screen)
   const block = q.block = {boxes: [], segs: [], rounds: [], pids: new Set()}; for (const o of on_map("call", "note", "battle")) { if ((o.o ?? 1) * (o.group ? o.group.o : 1) < .05) continue;   // what the story has up is held there: the names keep clear of it
     if (o.canvas) { const p = at([o.x, o.y]); block.boxes.push([p[0] + o.ox + 3, p[1] + o.oy + 3, p[0] + o.ox + o.w - 3, p[1] + o.oy + o.h - 3]); const id = o.item ? o.item.pid : /^p:/.test(o.key || "") ? o.key.slice(2) : null; if (id) block.pids.add(id); const t = o.item ? o.item.name : o.title; if (t) block.pids.add(N.norm(t)); }
@@ -421,7 +423,7 @@ export function takeRoute(n) {
   for (const e of L) e.more ||= []; const rr = S.T.routes.rome; route.on = {n: r.n, ev: L, rr: rr && rr.route === r.n ? rr : null}; ui.routeHead(r.n, () => { routeOff(); jump(here.y); }); choose(S.evAt(L[0])); if (route.on.rr) here.wFrom = -1;
 }
 export function routeOff() { if (!route.on) return; route.on = null; here.r = 0; here.jFrom = here.wFrom = -1; ui.routeHead(null); }
-const tourView = (e, y) => { const rr = route.on && route.on.rr; return rr && !rr.close.includes(e.id) ? rr.wide : S.viewAt(y); };
+const tourView = (e, y) => { const rr = route.on && route.on.rr; if (rr && !rr.close.includes(e.id)) return rr.wide; const v = S.viewAt(y); return v === "city" && (rr || (e.px && !S.inCity(e.px))) ? "jerusalem" : v; };   // (the Roman's Road keeps the close view of Jerusalem: D074)
 function* tour(P) {
   const R = route.on; if (!R) return; while (P.r < R.ev.length) { const e = R.ev[P.r], y = S.evAt(e), jB = S.jsIdxAt(y), legs = new Set(); if (y > P.y + 1e-9) for (let j = P.js + 1; j <= jB; j++) { P.y = Math.max(P.y, S.JS[j].a); P.stop = -1; P.way = -1; yield* jesus(P, j); legs.add(S.JS[j].ev); }
     yield* gate(P); const v = tourView(e, y), i = S.fresh(y) || y >= S.END ? -1 : S.idxAt(y), k = e.px ? {view: v, pts: [e.px]} : i >= 0 && S.K[i].view === v ? S.K[i] : {view: v, pts: []}, seen = v === P.view && k.pts.every(p => on(P, p, 40)); P.rr = R.rr ? {e, i: P.r} : null;

@@ -144,7 +144,7 @@ export function stopDetail(s) {
 export const nameCards = () => cards ||= fetch(S.fileOf("name-cards")).then(r => r.json()).catch(() => ({}));
 export async function nameDetail(v, fig, title) {            // a name of the map: its years, its verses
   const N = await nameCards(), c = N[v.id] || {}, y = Math.floor(EX), dim = (c.dims || []).find(d => y >= d[0] && (d[1] == null || y < d[1])), all = Object.values(N).filter(x => x.of === c.of && x.role !== "main");
-  put("N:" + v.id, `<div><b>${esc(title || v.text)}</b>${c.place && c.place !== title && c.place !== v.text ? ` <span class="k">(the Inventory's ${esc(c.place)})</span>` : ""}</div>` + (fig ? k("Site", `${esc(fig)}: ${OB()}.`) : "") + k("Shown", esc(nameWhen(c, dim))) + (c.cites ? k("Verses", esc(c.cites)) : "") + (c.dims ? k("Dimmed", c.dims.map(d => `${d[0]}–${d[1] ?? ""}: ${esc(d[2])}`).join("; ")) : "")
+  put("N:" + v.id, `<div><b>${esc(title || v.text)}</b>${c.place && c.place !== title && c.place !== v.text ? ` <span class="k">(the Inventory's ${esc(c.place)})</span>` : ""}</div>` + (fig ? k("Site", `${esc(fig)}: ${OB()}.`) : "") + k("Shown", esc(nameWhen(c, dim))) + (c.drawn ? k("Drawn", esc(c.drawn) + ".") : "") + (c.cites ? k("Verses", esc(c.cites)) : "") + (c.dims ? k("Dimmed", c.dims.map(d => `${d[0]}–${d[1] ?? ""}: ${esc(d[2])}`).join("; ")) : "")
     + (all.length > 1 ? k("Its names", all.map(x => `${esc(x.text)} ${x.a != null ? `(${x.a}–${x.b ?? ""})` : "(—)"}`).join(" · ")) : "") + (c.how ? k("Joined by", esc(c.how) + (v.pid ? " · " + v.pid : "")) : ""));
 }
 export function nameWhen(c, dim) {
