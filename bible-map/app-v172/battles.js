@@ -6,7 +6,7 @@ import * as N from "./names.js";
 import * as T from "./tracks.js";
 import * as Q from "./score.js";
 import * as ui from "./panels.js";
-import {cam, overlay, fit, isWater, getPeek, toScreen} from "./map.js";
+import {cam, overlay, fit, isWater, toScreen} from "./map.js";
 import {rgba, pathAt} from "./overlay.js";
 import {Field, area} from "./field.js";
 import {sprite, INK} from "./text.js";
@@ -43,7 +43,7 @@ function waysOf(bt, P) {                                     // each step's plac
 
 // ---- the parts a battle is seen in: as many steps as one view holds, closer in where they lie close together
 function partsOf(bt, P, W) {
-  const cw = cam.cw, H = Math.max(cam.ch - getPeek(), 60), home = P.cam, usual = Math.min(home.w, fit(S.viewRect(P.view)).w), M = bt.wide ? 70 : 90, mx = Math.min(M, cw * .17), my = Math.min(M, H * .17), out = [], n = bt.steps.length;
+  const cw = cam.cw, H = Math.max(cam.ch, 60), home = P.cam, usual = Math.min(home.w, fit(S.viewRect(P.view)).w), M = bt.wide ? 70 : 90, mx = Math.min(M, cw * .17), my = Math.min(M, H * .17), out = [], n = bt.steps.length;
   const pts = (i, j) => { const o = []; for (let k = i; k < j; k++) { if (W.to[k]) o.push(W.to[k]); if (W.from[k]) o.push(W.from[k]); } return i || !bt.also ? o : o.concat(bt.also(P)); };
   const need = q => { const x = q.map(p => p[0]), y = q.map(p => p[1]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y); return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max((x1 - x0) * cw / (cw - 2 * mx), (y1 - y0) * cw / (H - 2 * my))]; };
   const holds = (c, q) => q.every(p => { const s = toScreen(p[0], p[1], c); return s[0] >= mx - 2 && s[0] <= cw - mx + 2 && s[1] >= my - 2 && s[1] <= H - my + 2; });
@@ -88,10 +88,10 @@ const numBy = (pts, z) => [.5, .4, .6, .3, .7].flatMap(f => { const i = Math.max
 const numRing = (c, r, z) => [0, 11, 22, 34, 48].flatMap(e => [[.72, -.72], [-.72, -.72], [.72, .72], [-.72, .72], [1, 0], [-1, 0], [0, -1], [0, 1], [.92, -.38], [-.92, -.38], [.92, .38], [-.92, .38], [.38, -.92], [-.38, -.92], [.38, .92], [-.38, .92]].map(([a, b]) => [c[0] + a * (r + 13 + e) * z, c[1] + b * (r + 13 + e) * z]));
 
 function fieldAt(P, sc, g) {                                 // the room at a part's camera: what stands there already, the panels, the camp, the map's dots
-  const c = {...g.cam, cw: cam.cw, ch: cam.ch, view: P.view}; let F; if (g.stay && P.F) { F = P.F.copy(); F.names = F.names.filter(n => !n.bt); F.segs = F.segs.filter(s => !s.bt); F.rounds = []; } else { F = new Field(c, getPeek(), ui.boxes(P.y, [])); if (!g.close) N.drawDots(N.dotsOf(P.y).filter(d => !N.early(P.y) || N.named(d.s, P.y)), c, P.y, (x, y, r) => { const p = F.scr(x, y); if (F.onMap(p, -4)) F.dot(p, Math.max(1.2, r)); }); const k = campOf(P, g.cam); if (k) F.dot(F.scr(k.c[0], k.c[1]), k.r); } return F;
+  const c = {...g.cam, cw: cam.cw, ch: cam.ch, view: P.view}; let F; if (g.stay && P.F) { F = P.F.copy(); F.names = F.names.filter(n => !n.bt); F.segs = F.segs.filter(s => !s.bt); F.rounds = []; } else { F = new Field(c, ui.boxes(P.y, [])); if (!g.close) N.drawDots(N.dotsOf(P.y).filter(d => !N.early(P.y) || N.named(d.s, P.y)), c, P.y, (x, y, r) => { const p = F.scr(x, y); if (F.onMap(p, -4)) F.dot(p, Math.max(1.2, r)); }); const k = campOf(P, g.cam); if (k) F.dot(F.scr(k.c[0], k.c[1]), k.r); } return F;
 }
 function layout(P, sc, g) {
-  const bt = sc.bt, W = sc.W, z = g.cam.w / cam.cw, R = new Room(fieldAt(P, sc, g)), F = R.F, hv = g.cam.w * cam.ch / cam.cw, m = 8 * z, X0 = g.cam.x - g.cam.w / 2 + m, X1 = g.cam.x + g.cam.w / 2 - m, Y0 = g.cam.y - hv / 2 + m, Y1 = g.cam.y + hv / 2 - m - getPeek() * z, camp = campOf(P, g.cam), off = N.set.mode === "off";
+  const bt = sc.bt, W = sc.W, z = g.cam.w / cam.cw, R = new Room(fieldAt(P, sc, g)), F = R.F, hv = g.cam.w * cam.ch / cam.cw, m = 8 * z, X0 = g.cam.x - g.cam.w / 2 + m, X1 = g.cam.x + g.cam.w / 2 - m, Y0 = g.cam.y - hv / 2 + m, Y1 = g.cam.y + hv / 2 - m, camp = campOf(P, g.cam), off = N.set.mode === "off";
   const r = bt.ring ? bt.ring / z : RING, side = colour(bt.side), own = s => colour(s.side || bt.side), atCamp = p => !!camp && far(camp.c, p) < 1, steps = [], stands = new Map(), hold = [], pids = new Set(), inV = p => p[0] > X0 && p[0] < X1 && p[1] > Y0 && p[1] < Y1;
   const ringed = bt.steps.map((s, k) => !!s.ring && !!W.to[k] && !bt.steps.slice(0, k).some((q, j) => q.ring && same(W.to[j], W.to[k]))), ringAt = p => ringed.some((v, j) => v && same(W.to[j], p)), armyAt = p => bt.steps.some((s, j) => s.to !== "camp" && own(s) === side && same(W.to[j], p));
   const L = {steps, z, r, R, block: null}, gap = p => ringAt(p) ? r : armyAt(p) ? ARMY : 0;
@@ -205,7 +205,7 @@ function closeOf(bt, P, home, q) {
 // ---- the five kings' rebellion the year before (Genesis 14:4): a double circle that breathes, its words beside its number
 const sodom = () => siteOf(PRE.at);
 function* rebel(P, sc, kit, quiet) {                         // quiet: its circle alone
-  const c = sodom(); if (!c) return; const z = P.cam.w / cam.cw, r = sc.bt.ring, s = scr(P.F, c); if (s[0] < 20 || s[1] < 20 || s[0] > cam.cw - 20 || s[1] > cam.ch - getPeek() - 20) return;
+  const c = sodom(); if (!c) return; const z = P.cam.w / cam.cw, r = sc.bt.ring, s = scr(P.F, c); if (s[0] < 20 || s[1] < 20 || s[0] > cam.cw - 20 || s[1] > cam.ch - 20) return;
   const R = new Room(P.F.copy()); R.round(c, r / z + 2); const num = quiet ? null : R.number(numRing(c, r / z, z)), x = {c, r, num}; sc.kept.push(x); sc.first = 1; sc.block = {boxes: R.boxes, segs: [], rounds: R.rounds, pids: new Set()}; sc.sig = "rebel"; P.scene = sc; const b = kit.open(P); kit.clear(P, b); yield* kit.turn(P, {b});
   const big = {...ringMark(c, r), stays: true}, small = {...armyMark(c, RED), stays: true}, no = quiet ? null : numMark(num, 1, RED), g = {o: 1}, ph = {u: 0}; if (no) no.group = g; sc.show(b, "battle", big, 200, 900); sc.show(b, "battle", small, 200, 900); if (no) sc.show(b, "stops", no, 300, 260); if (!kit.opt.still) b.to(ph, {u: 60, onUpdate: () => { big.fill = rgba(RED, .17 + .07 * Math.sin(2 * Math.PI * ph.u)); }}, 200, 60 * STEP, "none"); else big.fill = rgba(RED, .17);
   sc.now = {boxes: [], segs: [], rounds: [[...s, r / z + 2]]}; if (quiet) { b.until(300); return yield* kit.put(P, b); } sc.trail.push({g, marks: [no], num, z}); const t = S.telling.bare ? 0 : yield* kit.noteUp(P, b, 350, short() ? {head: S.T.summary.pre} : {w: PRE.w, ref: PRE.ref}, num, {from: NUM + .5, least: 0}); b.until(Math.max(short() ? 2000 : STEP, t + 60)); yield* kit.put(P, b);

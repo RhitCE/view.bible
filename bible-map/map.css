@@ -65,8 +65,9 @@ div#map.going { cursor:grabbing !important; }
   font-family:"EB Garamond", var(--serif); font-size:12px; font-variant-caps:small-caps; letter-spacing:.05em; line-height:1.3;
   color:var(--callink); font-variant-numeric:lining-nums tabular-nums; will-change:transform;
   text-shadow:0 0 3px rgba(255,255,255,.75), 0 0 7px rgba(255,255,255,.6); }
-#rulers .ages::before { content:""; position:absolute; z-index:-1; inset:-74px -100px -84px; pointer-events:none;   /* a white fog, thinning out gradually to nothing (the owner, 11/24/2026) */
-  background:radial-gradient(closest-side, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.9) 14%, rgba(255,255,255,0.84) 26%, rgba(255,255,255,0.73) 37%, rgba(255,255,255,0.6) 47%, rgba(255,255,255,0.46) 56%, rgba(255,255,255,0.33) 65%, rgba(255,255,255,0.22) 73%, rgba(255,255,255,0.13) 81%, rgba(255,255,255,0.065) 88%, rgba(255,255,255,0.025) 94%, rgba(255,255,255,0) 100%); }
+#rulers .ages::before { content:""; position:absolute; z-index:-1; inset:-64px -84px; pointer-events:none;   /* a white fog, thinning out gradually to nothing (the owner, 11/24/2026); even under the whole list, however long it is (01/02/2027) */
+  --v:transparent 0, rgba(0,0,0,.04) 12px, rgba(0,0,0,.16) 24px, rgba(0,0,0,.4) 38px, rgba(0,0,0,.7) 52px, rgba(0,0,0,.9) 64px, #000 78px; background:rgba(255,255,255,.86);
+  mask-image:linear-gradient(to right, var(--v), #000 50%), linear-gradient(to left, var(--v), #000 50%), linear-gradient(to bottom, var(--v), #000 50%), linear-gradient(to top, var(--v), #000 50%); mask-composite:intersect; }
 #rulers .ages span.h { font-size:11px; color:var(--accent); }
 #rulers .ages span.n { text-align:right; }
 #rulers .ages b { position:relative; font-weight:normal; text-align:right; }

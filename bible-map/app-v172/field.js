@@ -17,7 +17,7 @@ const CELL = 4;
 // does a box lie on a ring [x, y, r, open]: anywhere in it, or (open) only across its line
 export function onRing(b, r) { const dx = Math.max(b[0] - r[0], 0, r[0] - b[2]), dy = Math.max(b[1] - r[1], 0, r[1] - b[3]); if (Math.hypot(dx, dy) >= r[2] + 1) return false; return !r[3] || Math.hypot(Math.max(Math.abs(b[0] - r[0]), Math.abs(b[2] - r[0])), Math.max(Math.abs(b[1] - r[1]), Math.abs(b[3] - r[1]))) > r[2] - 1; }
 export class Field {
-  constructor(cam, peek = 0, panels = []) { this.c = cam; this.z = cam.w / cam.cw; this.W = cam.cw; this.H = cam.ch - peek; this.names = []; this.dots = []; this.segs = []; this.rounds = []; this.panels = panels; this.nx = Math.ceil(cam.cw / CELL) + 1; this.ny = Math.ceil(cam.ch / CELL) + 1; this.grid = {}; }
+  constructor(cam, panels = []) { this.c = cam; this.z = cam.w / cam.cw; this.W = cam.cw; this.H = cam.ch; this.names = []; this.dots = []; this.segs = []; this.rounds = []; this.panels = panels; this.nx = Math.ceil(cam.cw / CELL) + 1; this.ny = Math.ceil(cam.ch / CELL) + 1; this.grid = {}; }
   scr(x, y) { return [(x - this.c.x) / this.z + this.W / 2, (y - this.c.y) / this.z + this.c.ch / 2]; }
   mp(x, y) { return [(x - this.W / 2) * this.z + this.c.x, (y - this.c.ch / 2) * this.z + this.c.y]; }
   line(kind, pts) {                                          // a line on the map (a river, a journey), kept clear of

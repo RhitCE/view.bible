@@ -1,7 +1,6 @@
 // spots.js: where each of the map's names stands, worked out once and saved (story/spots, a file to a period, for each of the map's sizes;
 // tools/labels makes them). The map chooses its names and letters them as it always has; here each is set at its saved spot: of its spots the
 // first that the view holds whole and that the story has left free. So a name stands in the same place for every reader, whatever the window.
-import {INK} from "./text.js";
 const ver = (import.meta.url.match(/\/app-(v\d+)\//) || [])[1];
 const ALL = [["adam-to-noah", 0, 1656], ["flood-and-babel", 1656, 2008], ["abraham-to-jacob", 2008, 2298], ["israel-in-egypt", 2298, 2513], ["exodus", 2513, 2553], ["joshua-and-judges", 2553, 2909], ["saul-to-solomon", 2909, 3028],
   ["two-kingdoms", 3028, 3372], ["exile", 3372, 3421], ["return", 3421, 3944], ["life-of-jesus", 3944, 3990.5665], ["apostles", 3990.5665, 4100]].map(([name, a, b]) => ({name, a, b}));
@@ -20,9 +19,9 @@ function spotsOf(p, L, key) {                                // a name's spots a
   return L.spots.get(key);
 }
 function item(F, r, s, N) {                                  // a name, as the map has lettered it, at one of its spots
-  const P = s.p || r.P, p = F.scr(P[0], P[1]), B = r.B, W = B.as || B, rb = N.boxAt(B, s.x, s.y, s.side), rs = s.line || [], c = W.L[W.L.length - 1].runs[0].c, w = B.L[0].w;   // (B: its room; W: its letters)
+  const P = s.p || r.P, p = F.scr(P[0], P[1]), B = r.B, W = B.as || B, rb = N.boxAt(B, s.x, s.y, s.side), rs = s.line || [], c = N.inkOf(B), w = B.L[0].w;   // (B: its room; W: its letters)
   const o = {...r, P, rb, rs, sx: s.side, b: N.shift(rb, p), segs: rs.map(v => N.shift(v, p)), boxes: undefined, top: [s.side > 0 ? s.x : s.side < 0 ? s.x - w : s.x - w / 2, s.y, w], draw: N.drawLines(W, s.x, baseOf(B, W, s), s.side), saved: s};
-  if (rs.length && c) o.lc = c; if (r.dot) o.dot = p; else if (!r.sym) o.mark = rs.length && (r.mark || (s.p && !/^q:/.test(r.key))) ? {r: 1.5, fill: c || INK} : undefined; return o;   // (a leader in the color of its name; a land's name has a small dot only at the end of a leader)
+  if (rs.length) o.lc = c; if (r.dot) o.dot = p; else if (!r.sym) o.mark = rs.length && (r.mark || (s.p && !/^q:/.test(r.key))) ? {r: 1.5, fill: c} : undefined; return o;   // (a leader in the color of its name; a land's name has a small dot only at the end of a leader)
 }
 function baseOf(B, W, s) {                                   // where the letters' first line stands in a room made for others: level with the leader's end, or with its dot, above or under it, or on the middle
   if (W === B) return s.y; const e = s.line && s.line.length ? s.line[s.line.length - 1][3] : null, off = i => s.y + B.L[i].y - e;

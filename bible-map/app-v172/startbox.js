@@ -3,12 +3,11 @@ import * as S from "./story.js";
 import * as T from "./score.js";
 import * as ui from "./panels.js";
 const box = document.getElementById("sbx"), input = box.querySelector("input"), list = box.querySelector(".list"), esc = ui.esc; let open = false, hits = [], n = 0;
-const inner = box.querySelector(".in"), map = box.parentElement, col = document.getElementById("col"), sheet = matchMedia("(max-width:839px)"), UNDER = ["legend", "rulers", "hts"].map(id => document.getElementById(id));   // what stands on the map under the box
+const inner = box.querySelector(".in"), map = box.parentElement, UNDER = ["legend", "rulers", "hts"].map(id => document.getElementById(id));   // what stands on the map under the box
 function fit() {                                             // the words as large as the map holds them, all in sight, and nothing of the map's under them
-  if (!open) return; box.style.removeProperty("--u"); box.style.bottom = ""; box.classList.remove("whole", "snug"); const base = parseFloat(getComputedStyle(box).getPropertyValue("--u")) || 1;
+  if (!open) return; box.style.removeProperty("--u"); box.classList.remove("whole", "snug"); const base = parseFloat(getComputedStyle(box).getPropertyValue("--u")) || 1;
   const size = three => { const W = box.clientWidth, H = box.clientHeight - 16; box.classList.toggle("three", three); let u = Math.min(base, (W - 8) / (three ? 354 : 708)); for (let k = 0; k < 6; k++) { box.style.setProperty("--u", u); const h = inner.offsetHeight; if (h <= H) break; u *= Math.min(.995, H / h); } return u; };
-  const best = () => { const a = size(false), b = size(true); return a >= b - .02 ? size(false) : b; }; let u = best(); const over = sheet.matches ? box.getBoundingClientRect().bottom - col.getBoundingClientRect().top : 0; if (over > 0 && inner.getBoundingClientRect().bottom > col.getBoundingClientRect().top - 8) { box.style.bottom = over + "px"; u = best(); }   // (clear of the lists' sheet)
-  if (u < .85) { box.style.bottom = ""; box.classList.add("whole"); u = best(); }
+  const best = () => { const a = size(false), b = size(true); return a >= b - .02 ? size(false) : b; }; let u = best(); if (u < .85) { box.classList.add("whole"); u = best(); }
   box.classList.toggle("snug", u < base || inner.offsetHeight > box.clientHeight - 60);
   const seen = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, words = [...box.querySelectorAll(".who, h2, .ref, .six button, .tell button")].map(seen).concat(input.getBoundingClientRect());
   for (const e of UNDER) { const q = e.id === "hts" ? e.getBoundingClientRect() : seen(e); e.classList.toggle("sbx-under", q.width > 0 && words.some(w => w.left < q.right + 6 && w.right > q.left - 6 && w.top < q.bottom + 2 && w.bottom > q.top - 2)); }
@@ -22,7 +21,7 @@ const mark = () => list.querySelectorAll("button").forEach((b, i) => b.classList
 function draw() {                                            // nothing offered before the reader types
   const q = input.value.trim(); hits = find(q); n = 0; if (!q) { list.hidden = true; list.innerHTML = ""; return; } list.hidden = false;
   list.innerHTML = hits.length ? hits.map((p, i) => `<button type="button" role="option" data-i="${i}" class="${i ? "" : "on"}">${esc(p.n)}${p.d ? `<span>${esc(p.d)}</span>` : ""}</button>`).join("") : '<div class="none">No one by that name on the map</div>'; list.querySelectorAll("button").forEach(b => { b.onclick = () => person(hits[+b.dataset.i]); b.onmouseenter = () => { n = +b.dataset.i; mark(); }; });
-  list.classList.remove("up"); list.style.maxHeight = ""; const b = box.getBoundingClientRect(), at = input.getBoundingClientRect(), low = Math.min(b.bottom, sheet.matches && !box.classList.contains("whole") ? col.getBoundingClientRect().top : b.bottom) - at.bottom - 12, high = at.top - b.top - 12, h = list.offsetHeight; if (h > low && (window.PHONE_DESK || box.classList.contains("snug"))) { const up = high > low; list.classList.toggle("up", up); list.style.maxHeight = Math.min(h, up ? high : low) + "px"; }
+  list.classList.remove("up"); list.style.maxHeight = ""; const b = box.getBoundingClientRect(), at = input.getBoundingClientRect(), low = b.bottom - at.bottom - 12, high = at.top - b.top - 12, h = list.offsetHeight; if (h > low && (window.PHONE_DESK || box.classList.contains("snug"))) { const up = high > low; list.classList.toggle("up", up); list.style.maxHeight = Math.min(h, up ? high : low) + "px"; }
 }
 box.querySelector(".x").onclick = () => shut(true); box.querySelectorAll("[data-n]").forEach(b => b.onclick = () => person(S.T.people.people.find(p => p.id === S.T.people.four[b.dataset.n])));
 box.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { shut(false); ui.follow(null); T.takeRoute(+b.dataset.r); }); input.addEventListener("input", draw);

@@ -1,16 +1,14 @@
-// panels.js: what stands about the map: the year's line, the ages, the key, the events as they are told, the lists and the
-// cards, and the words a screen reader hears. The story tells it what to show and when; it moves nothing on the map.
+// panels.js: what stands about the map: the year's line, the ages, the key, the events as they are told, the cards, and the words a screen reader hears. The story tells it what to show and when; it moves nothing on the map.
 import * as S from "./story.js";
 import * as C from "./clock.js";
 import {cam, choose, setPulse} from "./map.js";
 import {CARD, markSvg} from "./notes.js";
 export const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-export const on = {year: null, blink: null, recall: null, inView: () => true, rate: () => 1, still: () => false, dragging: () => false, playing: () => false};   // told by the other parts
-const G = window.gsap, wide = q => matchMedia(q).matches; export const phone = () => wide("(max-width:839px)"), PAD = "(min-width:1000px) and (max-width:1199px) and (min-height:480px) and (orientation:landscape) and (any-pointer:coarse) and (min-device-width:600px) and (min-device-height:600px)",   // an iPad on its side, laid out as a computer's window is; never a phone
-  SIDE = "(min-width:1200px) and (min-height:480px), " + PAD, laptop = () => wide("(min-width:1200px), " + PAD);
+export const on = {year: null, blink: null, recall: null, inView: () => true, rate: () => 1, still: () => false, playing: () => false};   // told by the other parts
+const G = window.gsap, TOP = 8;   // (TOP: how far under the map's edge the ages and the key begin)
 
-// ---- the year, and the ages of the family the map follows
-let Y = 2008, EX = 2008, yearH = 24, followed = null; const NAMED = 2107, held = new Map(), sizes = new Map();
+// ---- the year, and the main people of the story in it, with their ages (tools/make_ages.py chooses them)
+let Y = 2008, EX = 2008, followed = null; const NAMED = 2107, held = new Map(), sizes = new Map();
 const yearBox = $("year"), rulers = $("rulers"), legend = $("legend"), probe = rulers.cloneNode(false); probe.style.visibility = "hidden"; rulers.after(probe);   // (the ages' rows are measured in a second box, never seen)
 export const yearShown = () => Y, yearNow = () => EX, yearText = y => { const bc = S.bcText(y); return bc ? `Year ${y} · ${bc}` : `Year ${y}`; };
 let wait = false;                                            // on a jump the ages stand as they are until the year come to, then are written once; in Play they run with the years
@@ -18,35 +16,35 @@ export function year(y, ex, to = ex, jump = false) {         // to: the year it 
   EX = ex; wait = jump; if (y !== Y || !yearBox.firstChild) { Y = y; const b = document.createElement("b"), bc = S.bcText(y); b.textContent = y; yearBox.replaceChildren("Year ", b, bc ? " · " + bc : ""); } ages(); if (on.year) on.year(y, ex, to);
 }
 export const turned = () => ages();
-const people = () => followed ? [followed, ...S.T.years.ages] : S.T.years.ages;
+const people = () => followed ? [followed, ...S.T.years.ages.filter(p => p.id !== followed.id)] : S.T.years.ages;
+const here = (p, y, x) => y >= p.a && y <= p.b && !(p.f > x + 1e-6) && !(p.u <= x + 1e-6), nameOf = (p, y, x) => p.was && (p.till ? x < p.till - 1e-6 : y < NAMED) ? p.was : p.n;   // (f, u: the moment in a year at which one comes in or goes out)
 export const dying = e => e.kind === "death" ? people().find(p => p.d === e.id) || null : null, dyingAt = y => people().filter(p => !p.d && p.died === y);
 export function ageTold(p, ms) { held.set(p, 1); ages(); C.onClock(() => { held.set(p, 2); ages(); }, ms); }
 export const agesRest = () => { held.clear(); ages(); };
-export function follow(p) { followed = p && S.T.people.follow[p.id] || null; held.clear(); sizes.clear(); ages(); }
+export function follow(p) { const f = p && S.T.people.follow[p.id], m = f && S.T.years.ages.find(a => a.id === p.id); followed = f ? {...f, ...m, a: m ? Math.min(f.a, m.a) : f.a, b: m ? Math.max(f.b, m.b) : f.b, f: undefined, u: undefined, id: p.id} : null; held.clear(); sizes.clear(); ages(); }
 const gone = (p, y) => p.died != null && y >= p.died && (held.has(p) || (!on.playing() && (!p.d || S.evAt(S.EVBY.get(p.d) || {yr: p.died}) <= EX + 1e-9)));
 const DAG = () => { const m = DAG.m ||= markSvg("death", 12); return `<svg aria-hidden="true" width="${m.w.toFixed(1)}" height="10" viewBox="0 -9 ${m.w.toFixed(2)} 10"><path d="${m.d}" fill="${CARD.death.list}"/></svg>`; };
-function ageRow(p, y, dead) { const yy = Math.min(y, p.b), born = p.none && p.born != null ? p.born : null;
-  return `<span>${esc(y < NAMED && p.was || p.n)}</span><b>${born != null ? yy - born : p.none ? "–" : p.said && p.said[yy] || yy - p.a}</b><b>${born != null ? born : p.none || p.made ? "–" : p.a}${dead ? `<i>–${p.died}${DAG()}</i>` : ""}</b>`; }
+function ageRow(p, y, dead, x = y) { const yy = Math.min(y, p.b), born = p.none && p.born != null ? p.born : null;
+  return `<span>${esc(nameOf(p, y, x))}</span><b>${born != null ? yy - born : p.c && p.c[1] + yy - p.c[0] >= 0 ? "c. " + (p.c[1] + yy - p.c[0]) : p.none ? "–" : p.said && p.said[yy] || yy - p.a}</b><b>${born != null ? born : p.none || p.made ? "–" : p.a}${dead ? `<i>–${p.died}${DAG()}</i>` : ""}</b>`; }
 const agesHtml = rows => rows.length ? `<div class="ages"><span class="h">Name</span><span class="h n">Age</span><span class="h n">Born</span>${rows.join("")}</div>` : "";
 function ages() {
   if (wait) return;
-  const h = agesHtml(people().filter(p => Y >= p.a && (Y <= p.b || held.get(p) === 1)).map(p => ageRow(p, Y, gone(p, Y)))); if (rulers._h !== h) { rulers._h = h; rulers.innerHTML = h; keyUnder(); }
+  const h = agesHtml(people().filter(p => here(p, Y, EX) || held.get(p) === 1).map(p => ageRow(p, Y, gone(p, Y), EX))); if (rulers._h !== h) { rulers._h = h; rulers.innerHTML = h; keyUnder(); }
 }
-const top = () => phone() ? yearH + 10 : 8;
-function agesBox(y, extra) {                                 // the ages' box in a year, measured once for each set of names
-  const L = people().filter(p => y >= p.a && (y <= p.b || (extra && extra.includes(p)))); if (!L.length) return null; const dead = L.filter(p => p.died != null && y >= p.died), k = L.map(p => y < NAMED && p.was || p.n).join() + "|" + dead.map(p => p.n);
-  let s = sizes.get(k); if (!s) { probe.innerHTML = agesHtml(L.map(p => ageRow(p, y, dead.includes(p)))); const a = probe.firstChild; s = [a.offsetLeft, a.offsetTop, Math.max(a.offsetWidth, ...[...a.querySelectorAll("i")].map(i => i.parentNode.offsetLeft + i.offsetLeft + i.offsetWidth + 3)), a.offsetHeight]; probe.innerHTML = ""; sizes.set(k, s); }
-  return [8 + s[0], top() + s[1], 8 + s[0] + s[2], top() + s[1] + s[3]];
+function agesBox(x, extra) {                                 // the ages' box in a year, measured once for each set of names
+  const y = Math.floor(x + 1e-9), L = people().filter(p => here(p, y, x) || (extra && extra.includes(p))); if (!L.length) return null; const dead = L.filter(p => p.died != null && y >= p.died), k = L.map(p => nameOf(p, y, x)).join() + "|" + dead.map(p => p.n);
+  let s = sizes.get(k); if (!s) { probe.innerHTML = agesHtml(L.map(p => ageRow(p, y, dead.includes(p), x))); const a = probe.firstChild; s = [a.offsetLeft, a.offsetTop, Math.max(a.offsetWidth, ...[...a.querySelectorAll("i")].map(i => i.parentNode.offsetLeft + i.offsetLeft + i.offsetWidth + 3)), a.offsetHeight]; probe.innerHTML = ""; sizes.set(k, s); }
+  return [8 + s[0], TOP + s[1], 8 + s[0] + s[2], TOP + s[1] + s[3]];
 }
 let key = 1;                                                 // the key: on the map for its first five seconds
-function keyUnder() { if (!key) return; const a = rulers.firstChild; legend.style.top = (rulers.firstChild ? top() + a.offsetTop + a.offsetHeight + 14 : top()) + "px"; }
+function keyUnder() { if (!key) return; const a = rulers.firstChild; legend.style.top = (a ? TOP + a.offsetTop + a.offsetHeight + 14 : TOP) + "px"; }
 export function keyOff(after) { if (key !== 1) return; key = 2; G.to(legend, {opacity: 0, duration: .8, onComplete: () => { key = 0; legend.style.display = "none"; if (after) after(); }}); }
 export function boxes(y, extra) {                            // what stands over the map that no name may lie under
-  const out = [], a = agesBox(Math.floor(y + 1e-9), extra), h = $("hts"); if (a) out.push(a); if (phone()) out.push([8, 8, 8 + 190, 8 + yearH]);
-  if (key) { const w = legend.offsetWidth || 200, a0 = extra && extra.length ? agesBox(Math.floor(y + 1e-9)) : a, T = [a, a0].map(v => v ? v[3] + 14 : top()); out.push([8, Math.min(...T), 8 + w, Math.max(...T) + (legend.offsetHeight || 70)]); }   // (one who died leaves the list a moment after, and the key goes up)
+  const out = [], a = agesBox(y, extra), h = $("hts"); if (a) out.push(a);
+  if (key) { const w = legend.offsetWidth || 200, a0 = extra && extra.length ? agesBox(y) : a, T = [a, a0].map(v => v ? v[3] + 14 : TOP); out.push([8, Math.min(...T), 8 + w, Math.max(...T) + (legend.offsetHeight || 70)]); }   // (one who died leaves the list a moment after, and the key goes up)
   if (h && !h.hidden) out.push([10, cam.ch - 38, 153, cam.ch - 8]); return out;
 }
-export function layout() { yearH = yearBox.offsetHeight || 24; rulers.style.left = probe.style.left = legend.style.left = "8px"; rulers.style.top = probe.style.top = top() + "px"; sizes.clear(); keyUnder(); placeLists(); }
+export function layout() { rulers.style.left = probe.style.left = legend.style.left = "8px"; rulers.style.top = probe.style.top = TOP + "px"; sizes.clear(); keyUnder(); }
 
 // ---- the soft cover of a jump with less motion, and the slow pulse of an outline not sure of its place
 const veilBox = document.createElement("div"); veilBox.id = "veil"; $("map").after(veilBox); veilBox.style.cssText = "position:absolute;inset:0;background:#e4dac4;opacity:0;pointer-events:none;z-index:1";
@@ -77,47 +75,20 @@ export const eventOf = id => shown.find(e => e.id === id) || S.EVBY.get(id) || n
 evBox.addEventListener("click", ev => { const r = ev.target.closest(".ev"), e = r && eventOf(r.dataset.ev); if (e) { eventDetail(e); if (on.recall) on.recall(e); } });
 let over = null, overT = 0;
 evBox.addEventListener("mouseover", ev => { const r = ev.target.closest(".ev"); if (!r || r === over) return; over = r; clearTimeout(overT); overT = setTimeout(() => { const e = over === r && eventOf(r.dataset.ev); if (e && on.blink) on.blink(e); }, 450); });
-evBox.addEventListener("mouseleave", () => { over = null; clearTimeout(overT); }); const press = (ev, q) => { if (ev.key !== "Enter" && ev.key !== " ") return; const r = ev.target.closest(q); if (r && !ev.target.closest("button.more")) { ev.preventDefault(); r.click(); } };
+evBox.addEventListener("mouseleave", () => { over = null; clearTimeout(overT); }); const press = (ev, q) => { if (ev.key !== "Enter" && ev.key !== " ") return; const r = ev.target.closest(q); if (r) { ev.preventDefault(); r.click(); } };
 evBox.addEventListener("keydown", ev => press(ev, ".ev"));
 
-// ---- the lists: Israel, the others on the map, elsewhere; in the panel where the screen has no room for cards on the map
-const left = $("left"), topbox = $("topbox"), LEFTS = [...left.children], open = new Set(); let st = null, selected = null, wrote = {};
-export const chosenId = () => selected;
-function placeLists() { const to = laptop() ? left : topbox; if (LEFTS[0].parentNode !== to) for (const n of LEFTS) to.appendChild(n); wrote = {}; if (st) lists(st); }
+// ---- where the story stands, for the cards
+let st = null, selected = null; export const now = s => { st = s; };
 const VERB = {dwelt: "dwelt in", held: "held", ruled: "ruled", border: "had", land: "lay in"}, says = f => f.relation === "dwelt" && /^(by|along|in|below|beyond|that) /.test(f.place) ? "dwelt" : VERB[f.relation] || "";
-export const swatch = f => (f.shape && f.shape.col) || "#8a8173", TRACK = "#1f4fa6", LAND = "#607ead", tint = k => k.tint === "fathers" ? "#7d99cb" : LAND;
-const more = (k, name) => `<button type="button" class="more" data-k="${esc(k)}" aria-expanded="${open.has(k)}" aria-label="${open.has(k) ? "Less" : "More"} about ${esc(name)}">${open.has(k) ? "−" : "+"}</button>`, det = (k, h) => `<div class="det"${open.has(k) ? "" : " hidden"}>${h}</div>`;
-const line = (id, sw, name, k, h, dash) => `<div class="row${selected === id ? " sel" : ""}"${id ? ` data-id="${id}" tabindex="0" role="button"` : ""}><span class="sw${dash ? " dash" : ""}" style="${sw}"></span><div><div class="who">${esc(name)}${more(k, name)}</div>${det(k, h)}</div></div>`;
-const span = f => (f.stated || f.seg).map(([a, b]) => b === a ? `${Math.floor(a)}` : b === 3000 ? `${Math.floor(a)} on` : `${Math.floor(a)}–${Math.floor(b)}`).join("; "), when = t => `<div class="when">${t}</div>`;
-const factRow = f => line(f.id, `background-color:${swatch(f)}`, f.group, f.id, when(`${says(f)} ${esc(f.place)}`) + when(`Stated ${span(f)} (${esc(f.src || "the Inventory")})`));
+export const swatch = f => (f.shape && f.shape.col) || "#8a8173", LAND = "#607ead";
 const onMap = f => { const r = S.VIEW(st.view).rect, s = f.shape, L = s.lps && s.lps.length ? s.lps : [[s.bb[0] + s.bb[2] / 2, s.bb[1] + s.bb[3] / 2]]; return L.some(p => p[0] >= r[0] && p[0] <= r[0] + r[2] && p[1] >= r[1] && p[1] <= r[1] + r[3]); };
 const cap = s => s[0].toUpperCase() + s.slice(1);
-function israelRows(y) {
-  if (S.fresh(y)) return S.FR.list.filter(r => !(r.from > y)).map(r => { const f = r.id && S.FACTS.find(x => x.id === r.id), k = f ? f.id : "R:" + r.name; return line(f ? f.id : "", f ? `background-color:${swatch(f)}` : "background:none", r.name, k, when(esc(r.verse) + (f ? "" : ", its name at OpenBible's site"))); }).join("");
-  const I = S.T.israel, k = st.stop >= 0 ? S.K[st.stop] : null, nx = k && S.K[st.stop + 1]; let h = "";
-  if (k && y < S.END) { const ok = S.dwelt(st.stop, y), c = tint(k); h += line("TRACK", `background-color:${c};border-color:${c}`, cap(k.who), "TRACK", when(`${ok ? "dwelt in" : "last stated in"} ${esc(k.place)}`) + when(ok ? "stated · " + esc(k.refs) : `not stated in these years (last ${Math.floor(k.e - .01)}${nx ? `; next ${Math.floor(nx.a)}, ${esc(nx.place)}` : ""})`), !ok); }
-  for (const t of I.tribes) { const L = I.towns.filter(x => x.tribe === t.key), n = L.filter(x => S.townOn(x, y)).length, out = L.filter(x => x.a == null).length; if (n) h += line("T:" + t.key, `background-color:${LAND}`, t.name, "T:" + t.key, when(`${n} town${n > 1 ? "s" : ""} of its lot${out ? ` · ${out} not driven out` : ""}`)); }
-  const tk = I.taken.filter(t => S.takenOn(t, y, st.told)), lv = I.levites.filter(t => S.leviteOn(t, y, st.told)).length;
-  if (tk.length) h += line("", `background-color:${LAND}`, "Israel", "TAKEN", when(`took ${esc(tk.map(t => t.name).join(", "))}`) + when(`taken and not burned (${esc([...new Set(tk.map(t => t.ref.split(":")[0]))].join("; "))})`));
-  if (lv) h += line("LEV", `background-color:${I.leviteColour};border-color:${I.leviteColour}`, "The Levites", "LEV", when(lv === I.levites.length ? `${lv} cities among the tribes (Joshua 21)` : `${lv} of their cities, in the land of Judah (Joshua 21; 2 Chronicles 11:14)`));
-  return h || `<div class="empty">${y > 3000 ? "None." : "Not yet born."}</div>`;
-}
-export function lists(s) {
-  st = s; if (LEFTS[0].parentNode === left) return; const y = s.y, fr = S.fresh(y), at = {stop: s.stop, ruin: s.told.has(S.RUIN.ev)}, L = S.FACTS.filter(f => S.factOn(f, y, at)).sort((a, b) => a.group.localeCompare(b.group)), put = (id, h) => { if (wrote[id] !== h) { wrote[id] = h; $(id).innerHTML = h; } };
-  $("israel").previousElementSibling.textContent = fr ? "In these years" : "Israel"; put("israel", israelRows(y)); for (const id of ["list", "else"]) { const b = $(id), d = fr ? "none" : ""; b.style.display = b.previousElementSibling.style.display = d; }
-  put("list", L.filter(onMap).map(factRow).join("") || '<div class="empty">None gathered for this year.</div>'); put("else", L.filter(f => !onMap(f)).map(factRow).join("") || '<div class="empty">None.</div>');
-}
-const relist = () => { wrote = {}; if (st) lists(st); };
-function listClick(e) {
-  const m = e.target.closest("button.more"); if (m) { const k = m.dataset.k, o = !open.has(k); if (o) open.add(k); else open.delete(k); const d = m.closest(".row").querySelector(".det"); if (d) d.hidden = !o; m.textContent = o ? "−" : "+"; m.setAttribute("aria-expanded", String(o)); m.setAttribute("aria-label", m.getAttribute("aria-label").replace(/^(More|Less)/, o ? "Less" : "More")); wrote = {}; return; }
-  const h = e.target.closest("h2.fold"); if (h) return h.setAttribute("aria-expanded", String(h.getAttribute("aria-expanded") !== "true")); const r = e.target.closest(".row"); if (r && r.dataset.id) detail(r.dataset.id);
-}
-for (const b of [left, topbox]) { b.addEventListener("click", listClick); b.addEventListener("keydown", e => press(e, ".row[data-id], h2.fold")); }
 
-// ---- what was clicked: its facts, in the panel's Selected or in a card beside the click
+// ---- what was clicked: its facts, in a card beside the click
 const D = $("detail"), gcard = $("gcard"), body = gcard.querySelector(".body"), k = (a, b) => `<div><span class="k">${a}:</span> ${b}</div>`; let gAt = null, cards = null;
 const OB = () => `OpenBible.info's confidence for that site, how far the reference works it cites agree (its data of ${esc(S.T.years.bc.ob_copy || "10/31/2021")}, the time-weighted score). Compare it with the other candidate sites; it is not the chance that the site is right`;
-const put = (id, h) => { selected = id; D.classList.remove("empty"); D.innerHTML = h; relist(); };
+const put = (id, h) => { selected = id; D.innerHTML = h; };
 export function detail(id, lev) {
   const y = EX, I = S.T.israel, told = st ? st.told : new Set(); choose(null); C.touch();
   if (id === "TRACK") { const j = st && st.stop >= 0 ? st.stop : S.idxAt(y); if (j < 0) return; const t = S.K[j], n = S.K[j + 1]; return put(id, `<div><b>${esc(cap(t.who))}</b> dwelt in <b>${esc(t.place)}</b></div>` + k("Verses", esc(t.refs)) + k("When", `${Math.floor(t.a)}–${Math.floor(t.e)}: ${esc(t.time_basis)}${S.dwelt(j, y) ? "" : "; not stated after that until the next place"}`) + k("From", esc(t.source)) + (t.site ? k("Site", esc(t.site)) : "")
@@ -155,20 +126,20 @@ export function placeDetail(it) {                            // a place called o
   const s = S.T.places.sites[it.ob], rec = S.T.places.other[String(it.name || "").toLowerCase()], others = rec ? ["then", "also", "later"].flatMap(w => (rec[w] || []).map(([n, v]) => `${w} ${esc(n)} (${esc(v)})`)) : [], y = Math.floor(EX), evs = S.EV.filter(e => e.pid && e.pid === it.pid && Math.floor(S.evAt(e)) === y);
   put("P:" + (it.pid || it.name), `<div><b>${esc(S.titled(it.name))}</b></div>` + (others.length ? k("Its other names", others.join("; ")) : "") + (s && s.site ? k("Site", `${esc(s.site)}, ${esc(s.fig || "")}: ${OB()}.`) : "") + (s && s.cf ? `<div><span class="k">*</span> The site does not fit what the text says of it: ${esc(s.cf)}.</div>` : "") + (it.ref ? k("Verse", esc(it.ref)) : "") + (evs.length ? k("This year there", evs.map(e => `${esc(e.t)} (${esc(e.ref)})`).join("; ")) : "")); markRows(it.pid);
 }
-const kindOf = () => { const s = String(selected || ""), f = S.FACTS.find(x => x.id === s); return s === "TRACK" || s === "LEV" || s.startsWith("T:") ? "Israel" : s.startsWith("P:") ? "Place" : f ? f.region ? "Region" : st && onMap(f) ? "Others on the map" : "Elsewhere" : ""; };
+const kindOf = () => { const s = String(selected || ""), f = S.FACTS.find(x => x.id === s); return s === "TRACK" || s === "LEV" || s.startsWith("T:") ? "Israel" : s.startsWith("P:") ? "Place" : f && f.region ? "Region" : ""; };
 function fill() {
   const divs = [...D.children].filter(n => n.tagName === "DIV"); if (!divs.length) return false; const first = divs[0].cloneNode(true), b = first.querySelector("b"), name = b ? b.textContent : first.textContent; if (b) b.remove(); const l = first.innerHTML.trim().replace(/^[,:;]\s*/, ""); let dl = "", notes = "";
   for (const d of divs.slice(1)) { const q = d.firstElementChild, lead = q && q.previousSibling; if (q && q.classList.contains("k") && (!lead || !lead.textContent.trim())) { const c = d.cloneNode(true); c.firstElementChild.remove(); dl += `<dt>${esc(q.textContent.replace(/:\s*$/, ""))}</dt><dd>${c.innerHTML.trim()}</dd>`; } else notes += `<div class="note">${d.innerHTML}</div>`; }
   const kd = kindOf(); body.innerHTML = `${kd ? `<div class="kind">${esc(kd)}</div>` : ""}<h3>${esc(name)}</h3>${l ? `<div class="when">${l}</div>` : ""}${dl ? `<dl>${dl}</dl>` : ""}${notes}`; gcard.setAttribute("aria-label", name); return true;
 }
 function place() { if (!gAt) return; const B = $("mapbox"), W = B.clientWidth, H = B.clientHeight, w = gcard.offsetWidth, h = gcard.offsetHeight; let x = gAt[0] + 18; if (x + w > W - 8) x = gAt[0] - 18 - w; gcard.style.left = Math.max(8, Math.min(x, W - w - 8)) + "px"; gcard.style.top = Math.max(8, Math.min(gAt[1] - 24, H - h - 8)) + "px"; }
-export function cardAt(e) { if (!laptop()) return; if (!fill()) return cardOff(); const r = $("mapbox").getBoundingClientRect(); gAt = [e.clientX - r.left, e.clientY - r.top]; gcard.hidden = false; gcard.style.animation = "none"; void gcard.offsetWidth; gcard.style.animation = ""; gcard.scrollTop = 0; place(); }
+export function cardAt(e) { if (!fill()) return cardOff(); const r = $("mapbox").getBoundingClientRect(); gAt = [e.clientX - r.left, e.clientY - r.top]; gcard.hidden = false; gcard.style.animation = "none"; void gcard.offsetWidth; gcard.style.animation = ""; gcard.scrollTop = 0; place(); }
 export function cardOff() { gcard.hidden = true; gAt = null; choose(null); C.touch(); }
-gcard.querySelector(".x").addEventListener("click", cardOff); addEventListener("resize", () => { if (!laptop()) { if (gAt) cardOff(); } else place(); });
+gcard.querySelector(".x").addEventListener("click", cardOff); addEventListener("resize", place);
 
 // ---- the story in words for a screen reader: one message in two seconds at most, an arrival first
 const live = $("live"); let liveAt = -1e9, extra = 0, liveT = 0;
-export function speak(text, first) { if (on.dragging()) return; const n = performance.now(); clearTimeout(liveT); if (first || n - liveAt >= 2000) { live.textContent = text; liveAt = n; extra = 0; } else { extra++; liveT = setTimeout(() => { live.textContent = `and ${extra} more event${extra > 1 ? "s" : ""}`; liveAt = performance.now(); extra = 0; }, 2000 - (n - liveAt)); } }
+export function speak(text, first) { const n = performance.now(); clearTimeout(liveT); if (first || n - liveAt >= 2000) { live.textContent = text; liveAt = n; extra = 0; } else { extra++; liveT = setTimeout(() => { live.textContent = `and ${extra} more event${extra > 1 ? "s" : ""}`; liveAt = performance.now(); extra = 0; }, 2000 - (n - liveAt)); } }
 export const say = e => { const n = S.telling.short && S.noteOf(e); if (on.rate() <= 1.01) speak(n ? n.head : `${e.t}, ${e.ref}`); };
 export const sayText = t => { if (on.rate() <= 1.01) speak(t); };
 export const sayStop = s => speak(`Year ${Y}, ${S.bcText(Y)}. ${cap(s.who)} at ${s.place}. ${s.places.map(p => S.titled(p.name)).join(". ")}`, true);
