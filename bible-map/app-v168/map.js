@@ -9,9 +9,9 @@ setWorkerUrl(at("../../lib/maplibre-gl-worker.mjs")); setMaxParallelImageRequest
 export const SHEET = {x: -19712, y: -14336, side: 32768};    // the flat sheet the whole map lies on, in map px
 export function lngLat(x, y) { const Y = (y - SHEET.y) / SHEET.side; return [(x - SHEET.x) / SHEET.side * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * Y))) * 180 / Math.PI]; }
 const LAND = [755.91, 944.88];                               // the land's own window, map px
-const RECT = {t: [-13417.32, -5102.36, 20409.4, 14362.2], o: [-2078.74, -2078.74, 7940, 4540], m: [-2078.74, -566.93, 3402.5, 3025], n: [-1322.84, 0, 2078.84, 1700.93], j: [268, 0, 389, 350], k: [246, 503, 334, 305]};   // j, k: Galilee and Jerusalem again, for their near views (tools/make_near.py): its ground cover, every 10 m of height, the small streams
+const RECT = {t: [-13417.32, -5102.36, 20409.4, 14362.2], o: [-2078.74, -2078.74, 7940, 4540], m: [-2078.74, -566.93, 3402.5, 3025], n: [-1322.84, 0, 2078.84, 1700.93], j: [268, 0, 389, 350], k: [246, 503, 334, 305]};   // j, k: Galilee and Jerusalem again, for their near views (tools/make_near.py): its ground cover, the heights as measured, the small streams
 const SETS = ["t", "o", "m", "n", "j", "k"], BOX = {j: 1, k: 1}, NIGH = [.42, .6];      // NIGH: the nearer ground comes in between these shares of the land's own scale
-const Z = {t: [0, 5], o: [2, 6], m: [3, 7], n: [4, 8], j: [6, 10], k: [6, 10]};
+const Z = {t: [0, 5], o: [2, 6], m: [3, 7], n: [4, 8], j: [6, 9], k: [6, 9]};
 export const inNear = (x, y) => Object.keys(BOX).some(k => { const R = RECT[k]; return x > R[0] + 12 && x < R[0] + R[2] - 12 && y > R[1] + 12 && y < R[1] + R[3] - 12; });   // on the nearer ground
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -108,10 +108,10 @@ export function fit(r) {                                     // the camera that 
   return {x: keep(r[0] + r[2] / 2, w / 2, U[0], U[2]), y: h <= T[3] ? keep(my + peek / 2 * z, h / 2, T[1], T[3]) : keep(my, (h - peek * z) / 2 - .01, T[1], T[3]) + peek / 2 * z, w};   // (what the lists' sheet covers may lie past the ground)
 }
 // the reader's own camera: always on the ground, no wider than the whole map, no nearer than twice what its ground is drawn for; past the edge of a finer drawing that limit eases out to the next one's
-const FINE = {t: .5, o: 1, m: 2, n: 4, j: 10, k: 10}, EASE = 240;          // each drawing's dots to a map px; map px
+const FINE = {t: .5, o: 1, m: 2, n: 4}, EASE = 240;          // each drawing's dots to a map px; map px
 function nearest(x, y) {
-  const at = k => (BOX[k] ? Math.min(devicePixelRatio, 1.25) : devicePixelRatio) / shrunk() * cam.cw / (2 * FINE[k]); let w = at("t");
-  for (const k of SETS.slice(1)) { const R = RECT[k], e = BOX[k] ? 40 : 0, d = Math.hypot(Math.max(R[0] + e - x, 0, x - R[0] - R[2] + e), Math.max(R[1] + e - y, 0, y - R[1] - R[3] + e)), E = BOX[k] ? 60 : EASE; if (d < E) w = at(k) * Math.pow(w / at(k), smooth(0, E, d)); }
+  const at = k => devicePixelRatio / shrunk() * cam.cw / (2 * FINE[k]); let w = at("t");
+  for (const k of ["o", "m", "n"]) { const R = RECT[k], d = Math.hypot(Math.max(R[0] - x, 0, x - R[0] - R[2]), Math.max(R[1] - y, 0, y - R[1] - R[3])); if (d < EASE) w = at(k) * Math.pow(w / at(k), smooth(0, EASE, d)); }
   return w;
 }
 export function keep(c, w0 = Infinity) {                     // w0: the width of the story's own view, never too near

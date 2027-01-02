@@ -31,7 +31,6 @@ const norm = s => String(s || "").toLowerCase().replace(/[*‡]/g, "").replace(/
 
 // ---- the Base Map's own names and dots, read once
 const STYLE = {Ltown: {c: INK, b: 1, h: {w: 1.6, a: .9}}, Lsite: {c: "#2a1f14", i: 1, h: {w: 1.3, a: .85}}, Lnote: {c: "#2a1f14", i: 1, h: {w: 1.1, a: .85}}, Lregion: {c: "#5c3f22", h: {w: 2.2, a: .55}}, Lheight: {c: "#34281c", h: {w: 1.1, a: .85}}, Lmountain: {c: "#4e4236", i: 1, h: {w: 1.6, a: .6}}, water: {c: "#4a5b5c", i: 1, h: null}};
-const SPRING = "#2f6f9a", DEEP = "#1f4560";
 const WET = new Set(["water", "river", "brook", "sea", "lake"]), LANDS = new Set(["region", "wilderness", "plain", "valley", "range"]);
 export let LAB = [], SYM = []; let RIV = [], TRI = [], MORE = [];
 const sp = (v, size) => v ? (/em$/.test(v) ? parseFloat(v) * size : parseFloat(v)) : 0;
@@ -64,7 +63,7 @@ export function build() {
     }
   }
   MORE = (N.near || []).filter(e => e.line ? true : inNear(e.x, e.y)).map((e, i) => { const tri = e.k === "peak", none = /^(river|water|valley)$/.test(e.k), blue = e.k === "spring", P = [e.x, e.y], kind = {town: "settlement", peak: "mountain"}[e.k] || e.k, line = e.line && Array.from({length: e.line.length / 2}, (_, j) => [e.line[2 * j], e.line[2 * j + 1]]);
-    const s = none ? null : {id: e.id, n: i, kind, win: "j", k: tri ? .7 : 1, x: e.x, y: e.y, r: tri ? 2.4 : blue ? 1.25 : 1.35, ...(tri ? {tri: true, hollow: !!e.open} : blue ? {fill: e.open ? "#efe1c2" : SPRING, stroke: e.open ? SPRING : null, sw: .5} : {fill: e.open ? "#efe1c2" : "#3a2c1c", stroke: e.open ? "#3a2c1c" : null, sw: .5})};
+    const s = none ? null : {id: e.id, n: i, kind, win: "j", k: tri ? .7 : 1, x: e.x, y: e.y, r: tri ? 2.4 : blue ? 1.25 : 1.35, ...(tri ? {tri: true, hollow: !!e.open} : blue ? {fill: "#f4f1e6", stroke: "#4d6f86", sw: .7} : {fill: e.open ? "#efe1c2" : "#3a2c1c", stroke: e.open ? "#3a2c1c" : null, sw: .5})};
     return {...e, P, kind, line, s, lab: {id: e.id, text: e.t, kind, pid: e.pid, place: e.t, figure: e.f, sym: s, P, win: "j", T: [0, 0, .1], fs: 10, parts: []}}; });
   RIV = S.T.places.rivers || []; TRI = SYM.filter(s => s.tri);
 }
@@ -499,22 +498,22 @@ export function* solve(q) {                                  // q: {y, cam, view
   return {items: out, F, dots: D};
 }
 // the names of the nearer ground (names.json, near): what the land's own drawing has no room for, each from its first mention on, after every
-// name of the story. A town's, a height's or a spring's stands by its mark, a river's along it; with no clear spot the name is left off, in the
-// Gospel years its mark kept, and before them the mark goes too. OpenBible's figure under it in every year (at the owner's word, 01/01/2027).
+// name of the story. A town's, a height's or a spring's stands by its mark, right of it or left, else a town's or a height's on a leader, a river's along it; with no clear spot the name is left off, in the
+// Gospel years its mark kept, and before them the mark goes too. OpenBible's figure under it, in the Gospel years on its card alone (D064).
 const bare = t => norm(t).replace(/^(mount|hill of) /, "");
 function* finer(F, y, {out, named, D, soft}) {
-  const fr = S.fresh(y), fs = sizes().anchor * (fr ? 1 : .92), LOOKS = {town: {b: true, c: INK}, peak: {i: true, c: "#2c2116"}, spring: {i: true, c: DEEP}, river: {i: true, c: DEEP, sp: .6}, water: {i: true, c: DEEP}, valley: {i: true, c: "#4d3a22", sp: .6}}, Z1 = F.z / .35;
+  const fr = S.fresh(y), fs = sizes().anchor * (fr ? 1 : .92), WET = {i: true, c: INK, wet: true}, LOOKS = {town: {b: true, c: INK}, peak: {i: true, c: STYLE.Lheight.c}, spring: WET, river: WET, water: WET, valley: {i: true, c: STYLE.Lregion.c, sp: .6}}, Z1 = F.z / .35;
   const peaks = new Set(out.filter(r => r.lab && PEAK.test(r.lab.kind)).map(r => bare(r.name))), spots = out.filter(r => r.P && !(r.lab && !r.lab.sym)).map(r => r.P), at = (L, P, d) => L.some(q => Math.hypot(q[0] - P[0], q[1] - P[1]) < d), marks = D.map(d => [d.s.x, d.s.y]), row = S.nameRow(y), lit = new Set(LAB.filter(l => l.pid && S.bitOn("L", row, l.n)).map(l => l.pid)); let n = 0;
   for (const e of MORE) {
     if (y < e.a || (e.g && !fr && !lit.has(e.pid))) continue; const nm = norm(e.t), p = F.scr(e.x, e.y), on = F.onMap(p, 6); if (!on && !e.line) continue;
     if ((e.pid && named.has(e.pid)) || (e.k === "peak" ? peaks.has(bare(e.t)) : e.k !== "town" ? named.has(nm) : !e.pid && named.has(nm))) continue; if (e.s && at(spots, e.P, .5)) continue;
     const r0 = !e.s ? 0 : e.k === "peak" ? 5 : e.s.r / .35 * Math.min(1, 1 / Z1) + 1; if (e.s && (F.names.some(v => hit(v.b, [p[0], p[1], p[0], p[1]], r0)) || F.rounds.some(r => Math.hypot(p[0] - r[0], p[1] - r[1]) < Math.min(r[2], 12)))) continue;
-    const st = LOOKS[e.k], size = fs * (e.k === "town" ? 1 : .95), halo = {w: 2.6, a: .85}, run = {t: e.t, size, b: !!st.b, i: !!st.i, sp: st.sp || 0, c: st.c}, B = blockOf([{runs: [run], fs: size, lh: size, halo}, ...(e.f ? [{runs: [{t: e.f, size: size * .76, fig: true, c: st.c}], fs: size * .76, lh: size * .86, halo: H.note}] : [])]);
+    const st = LOOKS[e.k], size = fs * (e.k === "town" ? 1 : .95), halo = st.wet ? null : {w: st.b ? 2.6 : 2, a: st.b ? .85 : .75}, run = {t: e.t, size, b: !!st.b, i: !!st.i, sp: st.sp || 0, c: st.c}, B = blockOf([{runs: [run, ...(e.cf ? [{...run, t: "*", size: size * .8}] : [])], fs: size, lh: size, halo}, ...(e.f && !fr ? [{runs: [{t: e.f, size: size * .76, fig: true, c: st.c}], fs: size * .76, lh: size * .86, halo: H.note}] : [])]);
     const key = "l:" + e.id, how = "j" + size.toFixed(1) + (fr ? "f" : ""), k0 = F.keep(key, e.t, {lines: {way: 2, jl: 1}}); let r = k0 && k0.lab === e.lab && k0.how === how ? k0 : null;
     if (!r && e.line) r = alongLine(F, e.line, run, halo);
     else if (!r && e.k === "valley") r = centredAt(F, e.P, B, NEAR, {n: 5, lines: {way: 3, jl: 3}, test: b => F.wet(b) < .05});
     else if (!r && !e.s) r = centredAt(F, e.P, B, NEAR, {n: 5, lines: {way: 3, jl: 3}});
-    else if (!r) { const o = {r: r0, n: 5, edge: 4, lines: {way: 3, jl: 3}}; r = beside(F, e.P, B, {...o, sides: [[1, 0], [-1, 0], [0, -1], [0, 1]]}) || onLeader(F, e.P, B, {...o, dirs: RIGHT, cross: ["way", "jl"], from: r0 + 1.6, lengths: [14, 22, 32]}); }
+    else if (!r) { const o = {r: r0, n: 5, edge: 4, lines: {way: 3, jl: 3}}; r = beside(F, e.P, B, {...o, sides: [[1, 0], [-1, 0]]}) || e.k !== "spring" && onLeader(F, e.P, B, {...o, dirs: RIGHT, cross: ["way", "jl"], from: r0 + 1.6, lengths: [14, 22, 32]}); }
     const mark = () => { if (!e.s || at(marks, e.P, .5)) return; D.push({s: e.s, o: 1}); marks.push(e.P); F.dot(p, r0); };
     if (!r) { if (fr && e.k !== "spring" && !(e.k === "peak" && at(marks, e.P, 9 * F.z))) mark(); if (++n % 6 === 0) yield; continue; }
     Object.assign(r, {kind: "label", key, pid: e.pid, name: e.t, lab: e.lab, how, sym: e.s}); out.push(r); for (const b of r.boxes || [r.b]) F.add(b, b === (r.boxes || [r.b])[0] ? r.segs || [] : [], soft(r)); mark(); if (e.s) spots.push(e.P); if (e.pid) named.add(e.pid); if (e.k !== "town") named.add(nm); if (e.k === "peak") peaks.add(bare(e.t)); yield;
